@@ -1,0 +1,13 @@
+# Runs the Tweakable Alarms watchdog check every minute while logged in (user units stop at logout, so
+# it can't nag during shutdown). The 2 min start delay gives the start-at-login entry (Settings >
+# General) time to launch the app after login, so there is no spurious "not running" dialog.
+[Unit]
+Description=Tweakable Alarms watchdog (every minute)
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=1min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,502 @@
+/* SPDX-License-Identifier: LicenseRef-Tweakable */
+/* Copyright (c) Tweakable - https://tweakable.app/license */
+
+/*
+ * ui.css - the app's shared look: color tokens + the few UI primitives
+ * (buttons, inputs) every screen reuses. Imported once in
+ * src/routes/+layout.svelte, so it applies everywhere. Change a token here and
+ * the whole app follows; add a primitive here rather than restyling the same
+ * button in each component. (The titlebar + the Settings modal keep their own
+ * colors.)
+ */
+
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f5;
+  --border: #d4d4d8;
+  --border-strong: #c4c4cc;
+  --text: #1a1a1a;
+  --heading: #000000;
+  --muted: #6b6b73;
+  --hover: rgba(0, 0, 0, 0.05);
+  --accent: #2f6feb;
+  --accent-text: #ffffff;
+  /*
+   * The Assistant's brand orange (same as the assistant window + the titlebar's
+   * review pill): use it for anything that opens or points to the Assistant.
+   */
+  --assistant: #c2542c;
+  --assistant-hover: #a8461f;
+  --danger: #c0392b;
+  --ok: #1a7f37;
+  --radius: 6px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e20;
+    --surface: #2a2a2e;
+    --border: #3a3a40;
+    --border-strong: #45454d;
+    --text: #f0f0f2;
+    --heading: #ffffff;
+    --muted: #a0a0a8;
+    --hover: rgba(255, 255, 255, 0.08);
+    --accent: #4b83f0;
+    --danger: #ef6b5b;
+    --ok: #4cc06a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/*
+ * A button. Add `primary` for the main action, `assistant` for one that opens
+ * the Assistant, `danger` for a destructive one.
+ */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ui-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ui-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ui-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.ui-btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(0.92);
+}
+.ui-btn.assistant {
+  border-color: var(--assistant);
+  background: var(--assistant);
+  color: #ffffff;
+}
+.ui-btn.assistant:hover:not(:disabled) {
+  border-color: var(--assistant-hover);
+  background: var(--assistant-hover);
+}
+.ui-btn.danger {
+  border-color: transparent;
+  color: var(--danger);
+}
+
+/* A small square icon-only button (close, remove, ...). */
+.ui-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ui-icon-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* A text input / textarea. */
+.ui-input {
+  box-sizing: border-box;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.ui-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+
+/*
+ * A help page: its sections side by side (they wrap on a narrow pane), each a
+ * small heading + a bullet list (reuse it for any help page).
+ */
+.ui-help {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 28px;
+  align-items: start;
+}
+.ui-help h3 {
+  margin: 0 0 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ui-help ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/*
+ * A button that reads as a text link: an action inside a sentence ("Open the AI
+ * settings ➙").
+ * Add `assistant` when it opens the Assistant (the Assistant's orange, like
+ * `.ui-btn.assistant`).
+ */
+.ui-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.ui-link:hover {
+  text-decoration-thickness: 2px;
+}
+.ui-link.assistant {
+  color: var(--assistant);
+}
+
+/*
+ * The Assistant mark (AssistantMark) inside a line of text: "Click the [mark]
+ * Assistant button".
+ * Drawn in the text color, like the titlebar button it stands for.
+ */
+.ui-inline-mark {
+  display: inline-flex;
+  vertical-align: -0.2em;
+  color: inherit;
+}
+.ui-inline-mark svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/*
+ * A search box: a magnifier icon inside the left of a `.ui-input`. Markup: a
+ * `.ui-search` wrapper holding the icon's <svg> (a circle + a line) and the
+ * <input class="ui-input">.
+ */
+.ui-search {
+  position: relative;
+  display: flex;
+}
+.ui-search .ui-input {
+  flex: 1 1 auto;
+  padding-left: 28px;
+}
+.ui-search svg {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/*
+ * The page fills the window exactly: no browser margin around it (it would show
+ * as a border and add a scrollbar). Here, not in a page, so it holds whatever
+ * the pages become.
+ */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+}
+
+/*
+ * The window edge. These windows are frameless (the app draws its own
+ * titlebar), so on Linux and Windows nothing marks where the window ends when
+ * it is not maximized. The Titlebar sets `window-edge` on <html> then (never on
+ * macOS, whose own frame draws one): a crisp 1px line in the border grey, drawn
+ * as an inset ring over everything. The main process keeps the window size on
+ * the physical-pixel grid (snapOnResizeSettled, electron/main.cjs) so a
+ * fractional display scale does not round a side away.
+ */
+html.window-edge::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px #b4b4bc;
+}
+@media (prefers-color-scheme: dark) {
+  html.window-edge::after {
+    box-shadow: inset 0 0 0 1px #4a4a53;
+  }
+}
+
+/*
+ * The settings look: a centered column of groups - an h2 heading, an optional
+ * description (.a-help) and the group's fields in ONE card, its fields
+ * separated by hairlines. A run of ADJACENT .a-field siblings in the column
+ * forms one card (Svelte blocks add no DOM wrappers); anything between two
+ * fields starts a new card. Used by the Settings modal and the alarm editor, so
+ * both read alike.
+ */
+.a-set-col {
+  --set-gap: 10px;
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--set-gap);
+}
+.a-set-col p {
+  margin: 0;
+}
+.a-set-col > h2 {
+  margin: 20px 0 0;
+}
+.a-set-col h2 {
+  font-size: 14px;
+  font-weight: 650;
+  color: #18181b;
+}
+.a-set-col > .a-help {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.a-set-col > h2 + .a-help {
+  margin-top: -4px;
+}
+.a-set-col > .a-field {
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e0e0e5;
+  border-radius: 10px;
+}
+.a-set-col > .a-field:has(+ .a-field) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.a-set-col > .a-field + .a-field {
+  margin-top: calc(-1 * var(--set-gap) - 1px);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/*
+ * A field: its label (.a-label) over its control, or a .a-toggle-row; a little
+ * help under it.
+ */
+.a-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.a-help {
+  font-size: 11px;
+  color: #6b6b73;
+}
+.a-label {
+  font-size: 12px;
+  color: #6b6b73;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a-set-col h2 {
+    color: #f0f0f2;
+  }
+  .a-set-col > .a-field {
+    background: #2b2b30;
+    border-color: #3a3a41;
+  }
+  .a-help,
+  .a-label {
+    color: #a0a0a8;
+  }
+}
+
+/*
+ * The settings look's dialog chrome, matching the assistant's Settings modal: a
+ * scrim below the titlebar, the dialog box, its header (title + close x - a red
+ * dot on macOS). Used by the Settings modal (full size) and the New alarm
+ * dialog. The app's theme (Settings > Appearance, applied by the main process
+ * through nativeTheme) drives prefers-color-scheme, so the dark variants
+ * use @media. Set --set-zoom (the window zoom) on the scrim to keep the macOS
+ * dot a constant real size.
+ */
+.a-set-scrim {
+  position: fixed;
+  /*
+   * Start BELOW the app's 32px titlebar (like the assistant's modal) so the
+   * modal never covers it: otherwise, at high zoom the growing card overlaps
+   * the titlebar, and the OS drag region + native traffic lights on top of that
+   * area swallow clicks on the modal's own close dot. 32px scales with the
+   * window zoom exactly as the titlebar does, so they stay aligned at every
+   * zoom.
+   */
+  inset: 32px 0 0 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.a-settings {
+  /*
+   * Fill the whole area below the titlebar, with a ~32px margin all around
+   * (the scrim's 12px padding + 20px of its own).
+   */
+  width: calc(100% - 40px);
+  height: calc(100% - 40px);
+  display: flex;
+  flex-direction: column;
+  background: #f4f4f5;
+  color: #1a1a1a;
+  border: 1px solid #c4c4cc;
+  border-radius: 10px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  /*
+   * Pin system-ui to match the assistant's Settings modal (its root sets
+   * system-ui), whatever font the page around it uses.
+   */
+  font-family: system-ui, sans-serif;
+}
+.a-set-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid #d4d4d8;
+}
+.a-set-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #000;
+}
+.a-set-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #6b6b73;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.a-set-x svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.a-set-x:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #1a1a1a;
+}
+/*
+ * macOS: the close control moves top-left and becomes a red traffic-light dot
+ * (mirroring the native window buttons); the darker × appears only on hover,
+ * like the real macOS close button.
+ */
+.a-set-top.is-mac {
+  justify-content: flex-start;
+  /*
+   * Fixed real gap + left inset from the dot, counter-scaled so the title keeps
+   * constant clearance at every zoom (the dot itself is a fixed real size - see
+   * below).
+   */
+  gap: calc(9px / var(--set-zoom, 1));
+  padding-left: calc(14px / var(--set-zoom, 1));
+}
+.a-set-top.is-mac .a-set-x {
+  order: -1;
+  /*
+   * Like the native traffic lights, the dot must NOT scale with the window
+   * zoom: dividing every dimension by --set-zoom (the webFrame zoom factor)
+   * holds a CONSTANT ~13 REAL-px dot at any zoom. Vertical centering is
+   * automatic - the flex header is align-items: center.
+   */
+  flex: 0 0 auto;
+  width: calc(13px / var(--set-zoom, 1));
+  height: calc(13px / var(--set-zoom, 1));
+  border-radius: 50%;
+  background: #ff5f57;
+  border: calc(0.5px / var(--set-zoom, 1)) solid rgba(0, 0, 0, 0.15);
+  color: rgba(60, 0, 0, 0.6);
+}
+.a-set-top.is-mac .a-set-x svg {
+  width: calc(9px / var(--set-zoom, 1));
+  height: calc(9px / var(--set-zoom, 1));
+  stroke-width: 2.6;
+  opacity: 0;
+}
+.a-set-top.is-mac .a-set-x:hover {
+  background: #ff5f57;
+  color: rgba(60, 0, 0, 0.65);
+}
+.a-set-top.is-mac .a-set-x:hover svg {
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a-settings {
+    background: #232327;
+    color: #f0f0f2;
+    border-color: #3a3a40;
+  }
+  .a-set-top {
+    border-bottom-color: #3a3a40;
+  }
+  .a-set-title {
+    color: #f0f0f2;
+  }
+  .a-set-x {
+    color: #a0a0a8;
+  }
+  .a-set-x:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f0f0f2;
+  }
+}

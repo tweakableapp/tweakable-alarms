@@ -1,0 +1,9 @@
+# One watchdog check (is Tweakable Alarms running and working? pop a dialog if not).
+# Triggered by tweakable-alarms-watchdog.timer. Installed by the app (electron/watchdog.cjs),
+# which adds Environment=ALARMS_APP_ID=<the app's identity in the core> under [Service].
+[Unit]
+Description=Tweakable Alarms watchdog check
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/tweakable-alarms-watchdog.sh

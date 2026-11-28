@@ -1,0 +1,27 @@
+# Tweakable Alarms - KWin window rule to keep the pop-up alarm window above all others.
+#
+# WHY: on KDE Wayland a NATIVE Wayland window cannot force itself to stay on top -
+# Wayland has no client protocol for stacking order, so the compositor ignores the
+# app's always-on-top request. (It works on X11, macOS and Windows.) On Linux the
+# Tweakable core starts the app on X11 by default (XWayland in a Wayland session),
+# where KWin does honour it - so this rule is a backstop: install it if the alarm
+# window ever ends up behind other windows (e.g. when the core was launched with
+# --ozone-platform=wayland, so the app runs as a native Wayland client). A KWin rule
+# applies "keep above" at the compositor level, the reliable way on Wayland.
+#
+# INSTALL - either:
+#   * GUI:  System Settings -> Window Management -> Window Rules -> Import,
+#           choose this file, then Apply.
+#   * or recreate by hand: New -> set "Window title" match to Exact Match "Alarm",
+#           add property "Keep above other windows" -> Force -> Yes -> Apply.
+#
+# The alarm window's title is exactly "Alarm" (the main window is "Tweakable Alarms"),
+# so this matches only the alarm pop-up (electron/alarms.cjs keeps that title).
+# `titlematch=1` = Exact Match, `aboverule=2` = Force.
+
+[Tweakable Alarms - alarm on top]
+Description=Tweakable Alarms - keep the alarm window above
+title=Alarm
+titlematch=1
+above=true
+aboverule=2

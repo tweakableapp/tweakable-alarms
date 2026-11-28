@@ -1,0 +1,25 @@
+{
+  "slug": "tweakable-alarms",
+  "targetKit": {
+    "slug": "tweakable-desktop",
+    "majorVersion": "1"
+  },
+  "name": "Tweakable Alarms",
+  "shortName": "Alarms",
+  "description": "Reminder manager",
+  "version": "1.3.73",
+  "icon": "assets/taskbar-icon.png",
+  "build": {
+    "command": "npm run build"
+  },
+  "server": {
+    "entry": "build/index.js"
+  },
+  "dev": {
+    "command": "vite dev"
+  },
+  "licensing": {
+    "paid": true,
+    "proSince": "2026-10-17"
+  }
+}
