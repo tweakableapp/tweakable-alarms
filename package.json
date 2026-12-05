@@ -1,6 +1,6 @@
 {
   "name": "tweakable-alarms",
-  "version": "1.3.73",
+  "version": "1.3.74",
   "private": true,
   "type": "module",
   "description": "Tweakable Alarms, a Tweakable app: alarms in a fixed timezone that are never missed (persistent acknowledgement), with recurrence, a separate always-on-top alarm window, a tray icon and close-to-background. A full-stack SvelteKit (adapter-node) app with its own Node backend + SQLite database (data.db) and its own Electron main process (electron/main.cjs), spawned and supervised by the Tweakable core.",
