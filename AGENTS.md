@@ -67,9 +67,9 @@ English + French: every user-facing label is context.t('English', 'Français') -
 
 DATABASE
 
-data.db lives in this folder (code + data = one movable folder).
+data.db is kept by Tweakable outside this folder (TWEAKABLE_APP_DIR), out of your reach - do not look for it: learn its shape from the migrations and Tweakable's schema request; a change to this user's rows is a data request the user decides on (your instructions say how).
 
-- src/lib/server/db.ts - opens data.db + runs the migrations. getDbClient(context) is the single choke point.
+- src/lib/server/db.ts - opens data.db in TWEAKABLE_APP_DIR + runs the migrations. getDbClient(context) is the single choke point.
 
 - src/lib/server/migrations/ - one .sql file per change to the database's shape (see CHANGING THE DATABASE'S SHAPE below); src/lib/server/db.ts reads them and src/lib/server/migrate.ts runs them.
 
