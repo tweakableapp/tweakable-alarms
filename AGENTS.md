@@ -43,7 +43,7 @@ License header: the files that came with this app start with two comment lines, 
 
 - Do not change the app version unless asked (the "version" in tweakable.json, package.json and the two at the top of package-lock.json): Tweakable raises it each time the user applies changes. When asked for one (e.g. "call this 2.0"), set it in all three files; it is kept as is when applied.
 
-- electron/main.cjs - the window, the backend's supervision, the tray, close / exit, zoom, theme, About info. electron/alarms.cjs - the fire loop, the alarm window, the heartbeats. electron/preload.cjs - bridges them onto window.tweakable.*.
+- electron/main.cjs - the window, the backend's supervision, the tray, close / exit, zoom, theme, About info. electron/alarms.cjs - the fire loop, the alarm window, the heartbeats. electron/preload.cjs - bridges them onto window.tweakable.*. electron/global-shortcuts.cjs - the app's global shortcuts (see GLOBAL SHORTCUTS below); electron/desktop-shortcuts.cjs + electron/dbus.cjs - how the Linux desktop holds them under Wayland.
 
 - src/routes/ - the pages and the API (api/alarms/, api/settings/).
 
@@ -115,9 +115,22 @@ SETTINGS
 src/lib/client/AppSettings.svelte (General: start at login, watchdog, test sound, date and time - time zone + first day of the week -, default close behavior; Appearance; Language; Open with; About). The first day of the week (Sunday by default, or Monday; /api/settings/week-start, seeded in +layout.server.ts) is shared live through src/lib/client/weekStart.svelte.ts: the calendars' weekStartsOn and the weekly repeat checkboxes' order follow it. Display only - the weekly rules in recurrence.ts keep their own Sunday-first arithmetic. The sections follow the order shared by Tweakable's apps: General, Appearance, Language, then the app's own, then Open with, About. A new setting: a function in settingsService.ts + an endpoint under src/routes/api/settings/ (layout and lang are the examples) + a control here. A setting the main process needs goes in app-prefs.json through the preload.
 
 
+GLOBAL SHORTCUTS (KEYS THAT WORK FROM ANYWHERE)
+
+A global shortcut works even while another app has the focus. NEVER call Electron's globalShortcut.register() yourself: on Linux under Wayland such a key also reaches the app in front, or does not come at all. Use electron/global-shortcuts.cjs, already wired in electron/main.cjs as globalShortcuts:
+
+- To add one, call globalShortcuts.define({ id, label, key, run }) in electron/main.cjs, next to where globalShortcuts is created. id: stable, never shown. label: a function returning t('English', 'Français'), shown in Settings. key: the default key, in Electron's accelerator syntax ('Control+Alt+N'). run: optional, what it does in the main process.
+- A press also reaches the page: window.tweakable.shortcuts.onPressed((id) => ...) (it returns an unsubscribe function). A shortcut whose effect is in the page needs no run.
+- Every defined shortcut shows by itself in Settings > Shortcuts (src/lib/client/ShortcutsSettings.svelte), where the user changes, removes or resets its key. The section appears as soon as the app has one shortcut. The user's keys are kept in the app's preferences (prefs.shortcuts), not in the database.
+- On Linux under Wayland the DESKTOP can hold the keys (electron/desktop-shortcuts.cjs, over electron/dbus.cjs), but it asks the user in a window of its own. That window must never come out of the blue: it is only asked from Settings > Shortcuts ("Confirm with the system", or a changed key once the system holds keys). Until then a key is the app's own grab (status 'shared'). Do not add code that asks the desktop at launch.
+- A shortcut for the page only while the app has the focus is NOT a global shortcut: handle its keydown in the page.
+
+
 TESTS
 
 - Unit (Vitest, src/**/*.test.ts): src/lib/server/alarms/alarmsService.test.ts (a throwaway database - TWEAKABLE_APP_DIR set to a temp folder in beforeAll - and a fake clock), src/lib/common/recurrence.test.ts (DST, short months, Feb 29), alarmFields.test.ts (the editor's rules) and alarmLists.test.ts (the lists' rows).
+
+- The Electron-side shortcut files have their own unit tests under src/lib/electron/ (they load electron/*.cjs; on Linux they talk through a private dbus-daemon to a stand-in portal).
 
 - End to end (Playwright, e2e/home.spec.ts): the ringing is tested through the API and the /alarm-window page (a browser has no main process). Prefer role / text selectors and the English labels.
 

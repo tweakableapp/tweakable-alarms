@@ -107,6 +107,11 @@ const {
   crashBackoffMs,
 } = require('./backend-supervise.cjs');
 /**
+ * The app's global shortcuts (keys that work from anywhere) - see
+ * electron/global-shortcuts.cjs.
+ */
+const { createGlobalShortcuts } = require('./global-shortcuts.cjs');
+/**
  * The alarm engine (fire loop, alarm window, heartbeats, start at login) - see
  * electron/alarms.cjs.
  */
@@ -397,6 +402,29 @@ function savePrefs() {
     console.error('[app] could not save preferences:', err && err.message);
   }
 }
+
+/**
+ * The app's global shortcuts: keys that work even while another app has the
+ * focus. None by default. To add one, define it here - never call Electron's
+ * globalShortcut.register() directly (on Linux under Wayland the key would
+ * also reach the app in front):
+ *
+ *   globalShortcuts.define({
+ *     id: 'new-note',
+ *     label: () => t('New note', 'Nouvelle note'),
+ *     key: 'Control+Alt+N',
+ *     run: () => { ... },   // optional: what it does in the main process
+ *   });
+ *
+ * A press also reaches the page (window.tweakable.shortcuts.onPressed), and
+ * every shortcut shows in Settings > Shortcuts, where the user changes its
+ * key. Created before the app is ready (it sets a Wayland switch).
+ */
+const globalShortcuts = createGlobalShortcuts({
+  prefs,
+  savePrefs,
+  getMainWindow: () => mainWindow,
+});
 
 /**
  * Theme: system | light | dark. nativeTheme.themeSource decides what the
@@ -2987,6 +3015,7 @@ if (!app.requestSingleInstanceLock()) {
     applyDockIcon();
     Menu.setApplicationMenu(buildAppMenu());
     registerIpc();
+    globalShortcuts.registerIpc();
     alarmEngine.registerIpc();
     setupTray();
     listenForCoreCommands();
@@ -2999,6 +3028,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     createWindow();
     watchDisplays();
+    globalShortcuts.start();
     // Start ringing: the fire loop + the heartbeats (after the backend is up
     // and the window exists).
     alarmEngine.start();
@@ -3048,6 +3078,7 @@ if (!app.requestSingleInstanceLock()) {
     e.preventDefault();
     saveWindowStateForQuit();
     console.log('[app] quitting'); // the core supervisor's quit marker (layer 1)
+    globalShortcuts.release();
     alarmEngine.stop();
     // The whole quit's budget, in case the main thread wedges BEFORE app.exit
     // (the backend kill grace + the failsafe below + the exit's own 1.5s).

@@ -8,7 +8,7 @@
   "name": "Tweakable Alarms",
   "shortName": "Alarms",
   "description": "Reminder manager",
-  "version": "1.4.1",
+  "version": "1.5.5",
   "icon": "assets/taskbar-icon.png",
   "build": {
     "command": "npm run build"
