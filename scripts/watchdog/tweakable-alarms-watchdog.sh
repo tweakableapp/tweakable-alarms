@@ -57,13 +57,28 @@ STALE_SECS=45 # heartbeats are rewritten every ~5s; 45 shrugs off load spikes
 RELAUNCH_GRACE_SECS=180 # after our relaunch, the app's time to start (and rebuild) before we ask again
 RECHECK_SECS=3 # while a dialog waits: how often to look whether the app came back
 title="Tweakable Alarms"
-# The dialogs follow the computer's language (French, else English): the first of LANGUAGE, LC_ALL,
-# LC_MESSAGES and LANG that is set, the order gettext reads them in.
-os_lang="${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
-if [[ "$os_lang" == fr* ]]; then yes_label=Oui no_label=Non; else yes_label=Yes no_label=No; fi
-pick() { # $1 = English, $2 = French: sets $msg in the dialogs' language
-  if [[ "$os_lang" == fr* ]]; then msg="$2"; else msg="$1"; fi
+# The dialogs follow the computer's language (LANGUAGE, LC_ALL, LC_MESSAGES, LANG: the first one set,
+# the order gettext reads them in): en, fr, de, es or ja, English for any other.
+case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+  fr*) ui_lang=fr ;;
+  de*) ui_lang=de ;;
+  es*) ui_lang=es ;;
+  ja*) ui_lang=ja ;;
+  *) ui_lang=en ;;
+esac
+
+# t EN FR DE ES JA: the text in the dialogs' language, as the app's t() (every language is given).
+t() {
+  case "$ui_lang" in
+    fr) printf '%s' "$2" ;;
+    de) printf '%s' "$3" ;;
+    es) printf '%s' "$4" ;;
+    ja) printf '%s' "$5" ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
+yes_label="$(t "Yes" "Oui" "Ja" "Sí" "はい")"
+no_label="$(t "No" "Non" "Nein" "No" "いいえ")"
 
 mkdir -p "$state_dir"
 
@@ -132,10 +147,16 @@ find_app
 
 relaunch() {
   if [[ -z "$launcher" ]]; then
-    pick "Cannot relaunch: no Start-menu entry for the app was found in $apps_dir.
+    msg="$(t "Cannot relaunch: no Start-menu entry for the app was found in ${apps_dir}.
 Is Tweakable Alarms installed through Tweakable?" \
-      "Impossible de relancer : aucune entrée du menu des applications n'a été trouvée dans $apps_dir.
-Tweakable Alarms est-elle installée avec Tweakable ?"
+      "Impossible de relancer : aucune entrée de menu pour l'application n'a été trouvée dans ${apps_dir}.
+Tweakable Alarms est-elle installée avec Tweakable ?" \
+      "Die App kann nicht neu gestartet werden: In ${apps_dir} wurde kein Startmenü-Eintrag für sie gefunden.
+Ist Tweakable Alarms über Tweakable installiert?" \
+      "No se puede volver a abrir la app: no se encontró ninguna entrada del menú de inicio para ella en ${apps_dir}.
+¿Tweakable Alarms está instalada con Tweakable?" \
+      "再起動できません：${apps_dir}にアプリのスタートメニューの項目が見つかりませんでした。
+Tweakable AlarmsはTweakableでインストールされていますか？")"
     kdialog --icon "$icon" --title "$title" --error "$msg" 2>/dev/null || true
     return
   fi
@@ -183,7 +204,9 @@ ask() { # $1 = message, $2 = the check that makes the question moot (the app cam
 }
 
 notify_fallback() { # no kdialog (non-KDE box): a persistent notification, once
-  pick "Alarms will not ring. Relaunch it." "Les alarmes ne sonneront pas. Relancez l'application."
+  msg="$(t "Alarms will not ring. Relaunch it." "Les alarmes ne sonneront pas. Relancez l'application." \
+    "Die Wecker werden nicht klingeln. Starte die App neu." "Las alarmas no sonarán. Vuelve a abrir la app." \
+    "このままではアラームが鳴りません。アプリを再起動してください。")"
   notify-send -u critical -a "$title" "$1" "$msg" 2>/dev/null || true
 }
 
@@ -211,11 +234,17 @@ if [[ -n "$app_pid" ]]; then
   dialog_guard
   if command -v kdialog >/dev/null 2>&1; then
     rc=0
-    pick "Tweakable Alarms is running but NOT responding - alarms may not ring.
+    msg="$(t "Tweakable Alarms is running but NOT responding - alarms may not ring.
 
 Kill it and relaunch now?" "Tweakable Alarms est lancée mais NE RÉPOND PAS - les alarmes risquent de ne pas sonner.
 
-L'arrêter et la relancer maintenant ?"
+Forcer son arrêt et la relancer maintenant ?" "Tweakable Alarms läuft, REAGIERT aber NICHT - die Wecker klingeln möglicherweise nicht.
+
+Jetzt beenden und neu starten?" "Tweakable Alarms se está ejecutando, pero NO RESPONDE; es posible que las alarmas no suenen.
+
+¿Forzar su cierre y volver a abrirla ahora?" "Tweakable Alarmsは実行中ですが、応答していません。アラームが鳴らない可能性があります。
+
+強制終了して今すぐ再起動しますか？")"
     ask "$msg" responding_again || rc=$?
     case "$rc" in
       0) kill_then_relaunch ;;
@@ -223,7 +252,9 @@ L'arrêter et la relancer maintenant ?"
       *) : ;;                      # ignored/timeout/failure/moot: ask again next tick if needed
     esac
   else
-    pick "Tweakable Alarms is running but not responding" "Tweakable Alarms est lancée mais ne répond pas"
+    msg="$(t "Tweakable Alarms is running but not responding" "Tweakable Alarms est lancée mais ne répond pas" \
+      "Tweakable Alarms läuft, reagiert aber nicht" "Tweakable Alarms se está ejecutando, pero no responde" \
+      "Tweakable Alarmsは実行中ですが、応答していません")"
     notify_fallback "$msg"
     touch "$declined_stuck"
   fi
@@ -254,11 +285,17 @@ rm -f "$launcher_gone"
 dialog_guard
 if command -v kdialog >/dev/null 2>&1; then
   rc=0
-  pick "Tweakable Alarms is NOT running - alarms will not ring.
+  msg="$(t "Tweakable Alarms is NOT running - alarms will not ring.
 
 Relaunch it now?" "Tweakable Alarms N'EST PAS lancée - les alarmes ne sonneront pas.
 
-La relancer maintenant ?"
+La relancer maintenant ?" "Tweakable Alarms läuft NICHT - die Wecker werden nicht klingeln.
+
+Jetzt neu starten?" "Tweakable Alarms NO se está ejecutando; las alarmas no sonarán.
+
+¿Volver a abrirla ahora?" "Tweakable Alarmsは実行されていません。このままではアラームが鳴りません。
+
+今すぐ再起動しますか？")"
   ask "$msg" running_again || rc=$?
   case "$rc" in
     0) relaunch ;;
@@ -266,7 +303,8 @@ La relancer maintenant ?"
     *) : ;;                     # ignored/timeout/failure/moot: ask again next tick if needed
   esac
 else
-  pick "Tweakable Alarms is not running" "Tweakable Alarms n'est pas lancée"
+  msg="$(t "Tweakable Alarms is not running" "Tweakable Alarms n'est pas lancée" "Tweakable Alarms läuft nicht" \
+    "Tweakable Alarms no se está ejecutando" "Tweakable Alarmsは実行されていません")"
   notify_fallback "$msg"
   touch "$declined_dead"
 fi

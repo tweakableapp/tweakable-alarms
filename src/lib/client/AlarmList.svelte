@@ -53,7 +53,15 @@
 </script>
 
 {#if items.length === 0}
-  <p class="alarm-empty">{context.t('No alarms.', 'Aucune alarme.')}</p>
+  <p class="alarm-empty">
+    {context.t(
+      'No alarms.',
+      'Aucune alarme.',
+      'Keine Wecker.',
+      'No hay alarmas.',
+      'アラームはありません。',
+    )}
+  </p>
 {:else}
   <ul class="alarm-list">
     {#each items as item (item.key)}

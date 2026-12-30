@@ -42,7 +42,7 @@ describe('settingsService language', () => {
     expect(defaultLang()).toBe('en');
     process.env.TWEAKABLE_DEFAULT_LANG = 'fr';
     expect(defaultLang()).toBe('fr');
-    process.env.TWEAKABLE_DEFAULT_LANG = 'de';
+    process.env.TWEAKABLE_DEFAULT_LANG = 'it';
     expect(defaultLang()).toBe('en');
   });
 

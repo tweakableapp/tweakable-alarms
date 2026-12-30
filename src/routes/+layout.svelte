@@ -54,10 +54,12 @@
   const context = getAppContext(data?.lang);
 
   // Report the language to the main process at load and on every change
-  // (Settings > General).
+  // (Settings > General). The page's own lang too: it picks the right glyphs
+  // (Japanese, not Chinese, forms of the same characters) and line breaking.
   // Effects run in the browser only; standalone runs have no bridge.
   $effect(() => {
     const lang = context.getCurrentLang();
+    document.documentElement.lang = lang;
     window.tweakable?.setLang?.(lang);
   });
 
@@ -188,7 +190,13 @@
           class="app-loading-bar"
           role="status"
           aria-live="polite"
-          aria-label={context.t('Updating the app…', "Mise à jour de l'application…")}
+          aria-label={context.t(
+            'Updating the app…',
+            "Mise à jour de l'application…",
+            'App wird aktualisiert…',
+            'Actualizando la app…',
+            'アプリを更新しています…',
+          )}
         ></div>
       {/if}
     </div>
@@ -202,24 +210,42 @@
       id="leave-title"
       wide={leaveDialog === 'close'}
       title={leaveDialog === 'close'
-        ? context.t(`Close ${appName()}?`, `Fermer ${appName()} ?`)
-        : context.t(`Exit ${appName()}?`, `Quitter ${appName()} ?`)}
+        ? context.t(
+            `Close ${appName()}?`,
+            `Fermer ${appName()} ?`,
+            `${appName()} schließen?`,
+            `¿Cerrar ${appName()}?`,
+            `${appName()}を閉じますか？`,
+          )
+        : context.t(
+            `Exit ${appName()}?`,
+            `Quitter ${appName()} ?`,
+            `${appName()} beenden?`,
+            `¿Salir de ${appName()}?`,
+            `${appName()}を終了しますか？`,
+          )}
     >
       {leaveDialog === 'close'
         ? context.t(
             'Alarms only ring while the app runs. Keep it running in the background (it opens again from your menu or the tray icon), or exit it?',
             "Les alarmes ne sonnent que pendant que l'application tourne. La garder active en arrière-plan (elle se rouvre depuis votre menu ou l'icône de la zone de notification), ou la quitter ?",
+            'Wecker klingeln nur, solange die App läuft. Soll sie im Hintergrund weiterlaufen (du öffnest sie wieder über dein Menü oder das Tray-Symbol), oder willst du sie beenden?',
+            'Las alarmas solo suenan mientras la app se ejecuta. ¿Mantenerla en segundo plano (se vuelve a abrir desde tu menú o el icono de la bandeja del sistema) o salir?',
+            'アラームはアプリの実行中にのみ鳴ります。バックグラウンドで実行を続けますか（メニューまたはトレイアイコンから再び開けます）、それとも終了しますか？',
           )
         : context.t(
             `${appName()} will stop running and no alarms will ring until you open it again.`,
             `${appName()} s'arrêtera et aucune alarme ne sonnera tant que vous ne l'aurez pas rouverte.`,
+            `${appName()} wird beendet, und bis du es wieder öffnest, klingelt kein Wecker.`,
+            `${appName()} dejará de ejecutarse y ninguna alarma sonará hasta que vuelvas a abrirla.`,
+            `${appName()}は停止し、もう一度開くまでアラームは鳴りません。`,
           )}
       {#snippet actions()}
         <button class="button btn-secondary" type="button" onclick={() => (leaveDialog = null)}
-          >{context.t('Cancel', 'Annuler')}</button
+          >{context.t('Cancel', 'Annuler', 'Abbrechen', 'Cancelar', 'キャンセル')}</button
         >
         <button class="button btn-danger" type="button" onclick={confirmExit}
-          >{context.t('Exit', 'Quitter')}</button
+          >{context.t('Exit', 'Quitter', 'Beenden', 'Salir', '終了')}</button
         >
         {#if leaveDialog === 'close'}
           <button
@@ -227,7 +253,13 @@
             type="button"
             bind:this={backgroundBtn}
             onclick={keepRunning}
-            >{context.t('Keep running in the background', 'Garder active en arrière-plan')}</button
+            >{context.t(
+              'Keep running in the background',
+              'Garder active en arrière-plan',
+              'Im Hintergrund weiterlaufen lassen',
+              'Seguir en segundo plano',
+              'バックグラウンドで実行を続ける',
+            )}</button
           >
         {/if}
       {/snippet}
@@ -236,6 +268,14 @@
 {/if}
 
 <style>
+  /*
+   * Japanese wraps between phrases, not between any two characters (Chromium
+   * reads the page's lang, set from the app's language above).
+   */
+  :global(html:lang(ja) body) {
+    word-break: auto-phrase;
+  }
+
   /*
    * The frame owns the viewport: titlebar on top, the page filling the rest.
    * (The page's own root uses height: 100% against .app-content, a real box.)

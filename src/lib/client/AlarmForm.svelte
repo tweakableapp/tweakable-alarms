@@ -56,11 +56,17 @@
 
   const repeatLabel = (c: RepeatChoice) =>
     ({
-      none: context.t('No recurrence', 'Aucune répétition'),
-      daily: context.t('Daily', 'Quotidienne'),
-      weekly: context.t('Weekly', 'Hebdomadaire'),
-      monthly: context.t('Monthly', 'Mensuelle'),
-      yearly: context.t('Yearly', 'Annuelle'),
+      none: context.t(
+        'No recurrence',
+        'Aucune répétition',
+        'Keine Wiederholung',
+        'Sin repetición',
+        '繰り返しなし',
+      ),
+      daily: context.t('Daily', 'Quotidienne', 'Täglich', 'Cada día', '毎日'),
+      weekly: context.t('Weekly', 'Hebdomadaire', 'Wöchentlich', 'Cada semana', '毎週'),
+      monthly: context.t('Monthly', 'Mensuelle', 'Monatlich', 'Cada mes', '毎月'),
+      yearly: context.t('Yearly', 'Annuelle', 'Jährlich', 'Cada año', '毎年'),
     })[c];
   /**
    * Weekday indices 0=Sun..6=Sat for the weekly checkboxes, in display order
@@ -116,16 +122,29 @@
   );
 
   /**
-   * The date button's label, with the same "Yesterday/Today/Tomorrow ·" prefix
-   * as the scope chip.
+   * The date button's label, after the scope chip's relative word within one
+   * day of today ("Today · Tuesday, December 29, 2026").
    */
   const dateTriggerLabel = $derived.by(() => {
     const day = editor.fields.date;
     if (!day) return '';
     const date = dateTriggerFmt.format(day.toDate(TZ));
     const rel = relativeDayWord(day, lang);
-    return rel ? `${rel} · ${date}` : date;
+    if (!rel) return date;
+    return context.t(
+      `${rel} · ${date}`,
+      `${rel} · ${date}`,
+      `${rel} · ${date}`,
+      `${rel} · ${date}`,
+      `${rel}・${date}`,
+    );
   });
+
+  /**
+   * The edited date's day of the month, for the monthly "Day N of the month"
+   * repeat.
+   */
+  const monthDay = $derived(editor.fields.date?.day ?? 1);
 </script>
 
 <!-- The form itself is inert on submit (Enter) - Save owns persistence. -->
@@ -133,26 +152,44 @@
      an h2 and the group's fields in one card. Adjacent .a-field siblings join
      into one card, so add no wrappers between them. -->
 <form class="editor-form a-set-col" onsubmit={(e) => e.preventDefault()}>
-  <h2>{context.t('Details', 'Détails')}</h2>
+  <h2>{context.t('Details', 'Détails', 'Details', 'Detalles', '詳細')}</h2>
   <div class="a-field">
-    <label class="a-label" for="alarm-title">{context.t('Title', 'Titre')}</label>
+    <label class="a-label" for="alarm-title"
+      >{context.t('Title', 'Titre', 'Titel', 'Título', 'タイトル')}</label
+    >
     <input
       id="alarm-title"
       type="text"
       bind:this={titleInput}
       bind:value={editor.fields.title}
-      placeholder={context.t('Alarm title', "Titre de l'alarme")}
+      placeholder={context.t(
+        'Alarm title',
+        "Titre de l'alarme",
+        'Titel des Weckers',
+        'Título de la alarma',
+        'アラームのタイトル',
+      )}
     />
   </div>
   <div class="a-field">
-    <label class="a-label" for="alarm-description">{context.t('Description', 'Description')}</label>
+    <label class="a-label" for="alarm-description"
+      >{context.t('Description', 'Description', 'Beschreibung', 'Descripción', '説明')}</label
+    >
     <textarea
       id="alarm-description"
       rows="2"
       bind:value={editor.fields.description}
-      placeholder={context.t('Optional details', 'Détails facultatifs')}></textarea>
+      placeholder={context.t(
+        'Optional details',
+        'Détails facultatifs',
+        'Optionale Details',
+        'Detalles opcionales',
+        '詳細（任意）',
+      )}></textarea>
   </div>
-  <h2>{context.t('Date and time', 'Date et heure')}</h2>
+  <h2>
+    {context.t('Date and time', 'Date et heure', 'Datum und Uhrzeit', 'Fecha y hora', '日時')}
+  </h2>
   <div class="a-field">
     <!-- Date + time on one line: the date button (click the WHOLE thing to open
          the calendar popover) with the hour:minute dropdowns to its right. -->
@@ -179,13 +216,19 @@
         </Popover.Portal>
       </Popover.Root>
       <div class="time-row">
-        <select bind:value={editor.fields.hour} aria-label={context.t('Hour', 'Heure')}>
+        <select
+          bind:value={editor.fields.hour}
+          aria-label={context.t('Hour', 'Heure', 'Stunde', 'Hora', '時')}
+        >
           {#each HOURS as h (h)}
             <option value={h}>{pad(h)}</option>
           {/each}
         </select>
         <span class="time-colon">:</span>
-        <select bind:value={editor.fields.minute} aria-label={context.t('Minute', 'Minute')}>
+        <select
+          bind:value={editor.fields.minute}
+          aria-label={context.t('Minute', 'Minute', 'Minute', 'Minuto', '分')}
+        >
           {#each minuteOptions as m (m)}
             <option value={m}>{pad(m)}</option>
           {/each}
@@ -196,7 +239,7 @@
 
   <!-- Recurrence. The date/time above are the series start + time; this adds
        the repeat type and, in the same card, its per-type options. -->
-  <h2>{context.t('Repeat', 'Répétition')}</h2>
+  <h2>{context.t('Repeat', 'Répétition', 'Wiederholung', 'Repetición', '繰り返し')}</h2>
   <div class="a-field">
     <div class="repeat-choices">
       {#each REPEAT_CHOICES as choice (choice)}
@@ -215,15 +258,29 @@
   {#if editor.fields.repeat === 'weekly'}
     <div class="a-field">
       <div class="repeat-interval">
-        <span>{context.t('Recur every', 'Répéter toutes les')}</span>
+        <span
+          >{context.t(
+            'Recur every',
+            'Répéter toutes les',
+            'Wiederholung alle',
+            'Repetir cada',
+            '繰り返し間隔',
+          )}</span
+        >
         <input
           type="number"
           min="1"
           max="99"
           bind:value={editor.fields.interval}
-          aria-label={context.t('Recur every', 'Répéter toutes les')}
+          aria-label={context.t(
+            'Recur every',
+            'Répéter toutes les',
+            'Wiederholung alle',
+            'Repetir cada',
+            '繰り返し間隔',
+          )}
         />
-        <span>{context.t('week(s)', 'semaine(s)')}</span>
+        <span>{context.t('week(s)', 'semaine(s)', 'Woche(n)', 'semana(s)', '週ごと')}</span>
       </div>
     </div>
     <div class="a-field">
@@ -243,34 +300,71 @@
   {:else if editor.fields.repeat === 'monthly'}
     <div class="a-field">
       <div class="repeat-interval">
-        <span>{context.t('Recur every', 'Répéter tous les')}</span>
+        <span
+          >{context.t(
+            'Recur every',
+            'Répéter tous les',
+            'Wiederholung alle',
+            'Repetir cada',
+            '繰り返し間隔',
+          )}</span
+        >
         <input
           type="number"
           min="1"
           max="99"
           bind:value={editor.fields.interval}
-          aria-label={context.t('Recur every', 'Répéter tous les')}
+          aria-label={context.t(
+            'Recur every',
+            'Répéter tous les',
+            'Wiederholung alle',
+            'Repetir cada',
+            '繰り返し間隔',
+          )}
         />
-        <span>{context.t('month(s)', 'mois')}</span>
+        <span>{context.t('month(s)', 'mois', 'Monat(e)', 'mes(es)', 'か月ごと')}</span>
       </div>
     </div>
     <div class="a-field">
       <div class="repeat-monthday">
-        <span>{context.t('On:', 'Le :')}</span>
+        <span>{context.t('On:', 'Le :', 'Am:', 'El:', '日付：')}</span>
         <select
           bind:value={editor.fields.monthlyMode}
-          aria-label={context.t('Day of month', 'Jour du mois')}
+          aria-label={context.t(
+            'Day of month',
+            'Jour du mois',
+            'Tag des Monats',
+            'Día del mes',
+            '日にち',
+          )}
         >
           <option value="day"
             >{context.t(
-              `Day ${editor.fields.date?.day ?? 1} of the month`,
-              `Le ${editor.fields.date?.day ?? 1} du mois`,
+              `Day ${monthDay} of the month`,
+              `Le ${monthDay} du mois`,
+              `${monthDay}. Tag des Monats`,
+              `Día ${monthDay} del mes`,
+              `毎月${monthDay}日`,
             )}</option
           >
           <option value="first"
-            >{context.t('First day of the month', 'Premier jour du mois')}</option
+            >{context.t(
+              'First day of the month',
+              'Premier jour du mois',
+              'Erster Tag des Monats',
+              'Primer día del mes',
+              '月の初日',
+            )}</option
           >
-          <option value="last">{context.t('Last day of the month', 'Dernier jour du mois')}</option>
+          <option value="last"
+            >{context.t(
+              'Last day of the month',
+              'Dernier jour du mois',
+              'Letzter Tag des Monats',
+              'Último día del mes',
+              '月の末日',
+            )}</option
+          >
         </select>
       </div>
     </div>
@@ -280,6 +374,9 @@
       {context.t(
         'The date and time above are the first occurrence of the series.',
         "La date et l'heure ci-dessus sont la première occurrence de la série.",
+        'Datum und Uhrzeit oben sind der erste Termin der Serie.',
+        'La fecha y la hora de arriba corresponden a la primera alarma de la serie.',
+        '上の日時が、この繰り返しの最初の回になります。',
       )}
     </p>
   {/if}

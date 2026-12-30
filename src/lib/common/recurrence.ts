@@ -36,6 +36,7 @@ import {
   today,
   toZoned,
 } from '@internationalized/date';
+import { type Lang, translate } from './i18n';
 import { appTz } from './tz';
 
 export type RecurrenceType = 'daily' | 'weekly' | 'monthly' | 'yearly';
@@ -427,16 +428,17 @@ export function clampInfo(
 // --- display name helpers (Intl, like the calendar's own weekday/month names)
 //     --
 
-type Lang = 'en' | 'fr';
-
 /**
- * The Intl locale for the app's language. fr-CA (not fr-FR) so French keeps the
- * Sunday-first week of en-US. The month calendar's first weekday is the user's
- * own pick (Settings > General > Date and time, passed as `weekStartsOn`), not
- * this locale's.
+ * The Intl locale for the app's language (English for one it does not know).
+ * fr-CA (not fr-FR) so French keeps the Sunday-first week of en-US. The month
+ * calendar's first weekday is the user's own pick (Settings > General > Date
+ * and time, passed as `weekStartsOn`), not this locale's.
  */
 export function intlLocale(lang: Lang): string {
-  return lang === 'fr' ? 'fr-CA' : 'en-US';
+  return (
+    ({ fr: 'fr-CA', de: 'de-DE', es: 'es-ES', ja: 'ja-JP' } as Record<string, string>)[lang] ??
+    'en-US'
+  );
 }
 
 /**
@@ -467,46 +469,105 @@ function monthName(month: number, lang: Lang): string {
  * A short human summary of the rule ("Repeats daily", "Weekly on Mon, Wed").
  */
 export function describe(r: Recurrence, lang: Lang): string {
-  const t = (en: string, fr: string) => (lang === 'fr' ? fr : en);
   switch (r.type) {
     case 'daily':
-      return t('Repeats daily', 'Tous les jours');
+      return translate(
+        lang,
+        'Repeats daily',
+        'Tous les jours',
+        'Täglich',
+        'Se repite cada día',
+        '毎日繰り返し',
+      );
     case 'weekly': {
-      const days = [...r.weekdays]
-        .sort((a, b) => a - b)
-        .map((w) => weekdayName(w, lang))
-        .join(', ');
+      // The weekdays as each language lists them (Japanese with 、).
+      const names = [...r.weekdays].sort((a, b) => a - b).map((w) => weekdayName(w, lang));
+      const days = { comma: names.join(', '), ja: names.join('、') };
       return r.interval === 1
-        ? t(`Weekly on ${days}`, `Chaque semaine : ${days}`)
-        : t(`Every ${r.interval} weeks on ${days}`, `Toutes les ${r.interval} semaines : ${days}`);
+        ? translate(
+            lang,
+            `Weekly on ${days.comma}`,
+            `Chaque semaine : ${days.comma}`,
+            `Wöchentlich am ${days.comma}`,
+            `Cada semana: ${days.comma}`,
+            `毎週${days.ja}`,
+          )
+        : translate(
+            lang,
+            `Every ${r.interval} weeks on ${days.comma}`,
+            `Toutes les ${r.interval} semaines : ${days.comma}`,
+            `Alle ${r.interval} Wochen am ${days.comma}`,
+            `Cada ${r.interval} semanas: ${days.comma}`,
+            `${r.interval}週ごとの${days.ja}`,
+          );
     }
     case 'monthly': {
       if (r.monthlyMode === 'first') {
         return r.interval === 1
-          ? t('Monthly on the first day', 'Chaque mois, le premier jour')
-          : t(
+          ? translate(
+              lang,
+              'Monthly on the first day',
+              'Chaque mois, le premier jour',
+              'Monatlich am ersten Tag',
+              'Cada mes, el primer día',
+              '毎月1日',
+            )
+          : translate(
+              lang,
               `Every ${r.interval} months on the first day`,
               `Tous les ${r.interval} mois, le premier jour`,
+              `Alle ${r.interval} Monate am ersten Tag`,
+              `Cada ${r.interval} meses, el primer día`,
+              `${r.interval}か月ごとの1日`,
             );
       }
       if (r.monthlyMode === 'last') {
         return r.interval === 1
-          ? t('Monthly on the last day', 'Chaque mois, le dernier jour')
-          : t(
+          ? translate(
+              lang,
+              'Monthly on the last day',
+              'Chaque mois, le dernier jour',
+              'Monatlich am letzten Tag',
+              'Cada mes, el último día',
+              '毎月末日',
+            )
+          : translate(
+              lang,
               `Every ${r.interval} months on the last day`,
               `Tous les ${r.interval} mois, le dernier jour`,
+              `Alle ${r.interval} Monate am letzten Tag`,
+              `Cada ${r.interval} meses, el último día`,
+              `${r.interval}か月ごとの末日`,
             );
       }
       return r.interval === 1
-        ? t(`Monthly on day ${r.day}`, `Chaque mois, le ${r.day}`)
-        : t(
+        ? translate(
+            lang,
+            `Monthly on day ${r.day}`,
+            `Chaque mois, le ${r.day}`,
+            `Monatlich am ${r.day}.`,
+            `Cada mes, el día ${r.day}`,
+            `毎月${r.day}日`,
+          )
+        : translate(
+            lang,
             `Every ${r.interval} months on day ${r.day}`,
             `Tous les ${r.interval} mois, le ${r.day}`,
+            `Alle ${r.interval} Monate am ${r.day}.`,
+            `Cada ${r.interval} meses, el día ${r.day}`,
+            `${r.interval}か月ごとの${r.day}日`,
           );
     }
-    case 'yearly':
-      return lang === 'fr'
-        ? `Chaque année, le ${r.yday} ${monthName(r.month, lang)}`
-        : `Yearly on ${monthName(r.month, lang)} ${r.yday}`;
+    case 'yearly': {
+      const month = monthName(r.month, lang);
+      return translate(
+        lang,
+        `Yearly on ${month} ${r.yday}`,
+        `Chaque année, le ${r.yday} ${month}`,
+        `Jährlich am ${r.yday}. ${month}`,
+        `Cada año, el ${r.yday} de ${month}`,
+        `毎年${month}${r.yday}日`,
+      );
+    }
   }
 }

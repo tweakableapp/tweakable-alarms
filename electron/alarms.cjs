@@ -66,7 +66,8 @@ const ALARM_ZOOM_MAX = 2;
  *   string, backendReady(): boolean, mainWindow(): BrowserWindow|null,
  *   isQuitting(): boolean, setAlarmActive(active: boolean): void, prefs,
  *   savePrefs(), appIcon: string|null, appName: string, distRoot: string,
- *   preload: string, manifest(): object
+ *   preload: string, manifest(): object, t(en, fr, de, es, ja): the app's
+ *   language
  */
 function createAlarmEngine(d) {
   let alarmWin = null;
@@ -344,6 +345,7 @@ function createAlarmEngine(d) {
     hbDir,
     prefs: d.prefs,
     savePrefs: d.savePrefs,
+    t: d.t,
   });
 
   // --- IPC -------------------------------------------------------------------
@@ -407,6 +409,14 @@ function createAlarmEngine(d) {
       // An apply that changed no electron/ file keeps this process running:
       // refresh the installed watchdog now (a changed check script), not at the
       // next launch. A no-op when it is up to date.
+      void watchdog.init();
+    },
+    /**
+     * The app's language changed: rewrite the installed watchdog's names the
+     * OS shows (macOS Login Items, the Windows task's description). A no-op
+     * when none is installed or on Linux.
+     */
+    langChanged() {
       void watchdog.init();
     },
   };

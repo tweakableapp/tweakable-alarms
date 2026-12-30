@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Tweakable
 // Copyright (c) Tweakable - https://tweakable.app/license
 //==============================================================================
-// /api/settings/lang - read + save the app's own interface language (en | fr).
+// /api/settings/lang - read + save the app's own interface language (one of
+// i18n.ts LANGS).
 //
 // The app owns its language (stored in its own database). The layout seeds the
 // initial value on the server (+layout.server.ts); Settings > Language PUTs

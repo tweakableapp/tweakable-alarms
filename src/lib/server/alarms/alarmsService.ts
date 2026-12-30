@@ -67,7 +67,15 @@ export function nowSecs(): number {
 function toId(context: ContextServer, raw: unknown): number {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) {
-    throw new Error(context.t('Invalid alarm id.', "Identifiant d'alarme invalide."));
+    throw new Error(
+      context.t(
+        'Invalid alarm id.',
+        "Identifiant d'alarme invalide.",
+        'Ungültige Wecker-ID.',
+        'ID de alarma no válido.',
+        '無効なアラームIDです。',
+      ),
+    );
   }
   return id;
 }
@@ -75,7 +83,15 @@ function toId(context: ContextServer, raw: unknown): number {
 async function mustFind(context: ContextServer, id: number): Promise<Alarm> {
   const alarm = await findAlarm(context, id);
   if (!alarm)
-    throw new Error(context.t('This alarm no longer exists.', "Cette alarme n'existe plus."));
+    throw new Error(
+      context.t(
+        'This alarm no longer exists.',
+        "Cette alarme n'existe plus.",
+        'Dieser Wecker existiert nicht mehr.',
+        'Esta alarma ya no existe.',
+        'このアラームはもう存在しません。',
+      ),
+    );
   return alarm;
 }
 
@@ -85,15 +101,39 @@ async function mustFind(context: ContextServer, id: number): Promise<Alarm> {
 function cleanInput(context: ContextServer, body: any): AlarmInput {
   const title = typeof body?.title === 'string' ? body.title.trim() : '';
   if (!title) {
-    throw new Error(context.t('Enter a title for the alarm.', "Entrez un titre pour l'alarme."));
+    throw new Error(
+      context.t(
+        'Enter a title for the alarm.',
+        "Entrez un titre pour l'alarme.",
+        'Gib einen Titel für den Wecker ein.',
+        'Escribe un título para la alarma.',
+        'アラームのタイトルを入力してください。',
+      ),
+    );
   }
   const triggerAt = Number(body?.triggerAt);
   if (!Number.isInteger(triggerAt) || triggerAt <= 0) {
-    throw new Error(context.t('Invalid date and time.', 'Date et heure invalides.'));
+    throw new Error(
+      context.t(
+        'Invalid date and time.',
+        'Date et heure invalides.',
+        'Ungültiges Datum oder ungültige Uhrzeit.',
+        'Fecha y hora no válidas.',
+        '無効な日時です。',
+      ),
+    );
   }
   const recurrence = typeof body?.recurrence === 'string' ? body.recurrence.trim() : '';
   if (recurrence && !parseRecurrence(recurrence)) {
-    throw new Error(context.t('Invalid repeat rule.', 'Règle de répétition invalide.'));
+    throw new Error(
+      context.t(
+        'Invalid repeat rule.',
+        'Règle de répétition invalide.',
+        'Ungültige Wiederholungsregel.',
+        'Regla de repetición no válida.',
+        '無効な繰り返しのルールです。',
+      ),
+    );
   }
   const description = typeof body?.description === 'string' ? body.description.trim() : '';
   return { title, description, triggerAt, recurrence };
@@ -110,7 +150,15 @@ export async function listAlarmsInRange(
   const s = Number(start);
   const e = Number(end);
   if (!Number.isFinite(s) || !Number.isFinite(e)) {
-    throw new Error(context.t('Invalid date range.', 'Période invalide.'));
+    throw new Error(
+      context.t(
+        'Invalid date range.',
+        'Période invalide.',
+        'Ungültiger Datumsbereich.',
+        'Intervalo de fechas no válido.',
+        '無効な日付の範囲です。',
+      ),
+    );
   }
   return await findAlarmsInRange(context, Math.floor(s), Math.floor(e));
 }
@@ -232,7 +280,15 @@ export async function deferAlarm(
   const id = toId(context, rawId);
   const seconds = Number(rawSeconds);
   if (!Number.isInteger(seconds) || seconds <= 0 || seconds > MAX_DEFER_SECS) {
-    throw new Error(context.t('Invalid defer time.', 'Délai de report invalide.'));
+    throw new Error(
+      context.t(
+        'Invalid defer time.',
+        'Délai de report invalide.',
+        'Ungültige Verschiebezeit.',
+        'Tiempo de aplazamiento no válido.',
+        '無効な延期時間です。',
+      ),
+    );
   }
   await runInTransaction(context, async (ctx) => {
     const alarm = await mustFind(ctx, id);

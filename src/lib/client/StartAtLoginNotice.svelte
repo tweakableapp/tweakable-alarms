@@ -64,35 +64,65 @@
   <div class="notice" role="dialog" aria-modal="false" aria-labelledby="start-at-login-title">
     <h2 id="start-at-login-title">
       {autostart.enabled
-        ? context.t('Starts at login', "Démarre à l'ouverture de session")
-        : context.t('Start at login', "Démarrage à l'ouverture de session")}
+        ? context.t(
+            'Starts at login',
+            "Démarre à l'ouverture de session",
+            'Startet bei der Anmeldung',
+            'Se abre al iniciar sesión',
+            'ログイン時に起動します',
+          )
+        : context.t(
+            'Start at login',
+            "Démarrage à l'ouverture de session",
+            'Bei der Anmeldung starten',
+            'Abrir al iniciar sesión',
+            'ログイン時に起動',
+          )}
     </h2>
     <p>
       {autostart.enabled
         ? context.t(
             `${name} now starts by itself when you log in, hidden in the background (only its tray icon shows), so alarms ring even if you never open it.`,
             `${name} démarre désormais tout seul à l'ouverture de session, masqué en arrière-plan (seule son icône de notification apparaît) : les alarmes sonnent même si vous ne l'ouvrez jamais.`,
+            `${name} startet jetzt bei der Anmeldung von selbst, versteckt im Hintergrund (nur sein Tray-Symbol ist zu sehen), damit Wecker auch dann klingeln, wenn du es nie öffnest.`,
+            `${name} ahora se inicia sola al iniciar sesión, oculta en segundo plano (solo se ve su icono en la bandeja del sistema), para que las alarmas suenen aunque nunca la abras.`,
+            `${name}はログイン時にバックグラウンドで非表示のまま自動的に起動するようになりました（トレイアイコンのみ表示）。一度も開かなくてもアラームが鳴ります。`,
           )
         : context.t(
             `${name} can start by itself when you log in, hidden in the background, so alarms ring even if you never open it.`,
             `${name} peut démarrer tout seul à l'ouverture de session, masqué en arrière-plan, pour que les alarmes sonnent même si vous ne l'ouvrez jamais.`,
+            `${name} kann bei der Anmeldung von selbst starten, versteckt im Hintergrund, damit Wecker auch dann klingeln, wenn du es nie öffnest.`,
+            `${name} puede iniciarse sola al iniciar sesión, oculta en segundo plano, para que las alarmas suenen aunque nunca la abras.`,
+            `${name}はログイン時にバックグラウンドで非表示のまま自動的に起動できるため、一度も開かなくてもアラームが鳴ります。`,
           )}
     </p>
     {#if todo.length}
       <ul>
         {#each todo as step, i (i)}
-          <li>{context.t(step.en, step.fr)}</li>
+          <li>{context.t(step.en, step.fr, step.de, step.es, step.ja)}</li>
         {/each}
       </ul>
     {/if}
     <div class="actions">
       <button class="ui-btn" type="button" onclick={openSettings}>
         {autostart.enabled
-          ? context.t('Change in Settings', 'Modifier dans les Paramètres')
-          : context.t('Turn on in Settings', 'Activer dans les Paramètres')}
+          ? context.t(
+              'Change in Settings',
+              'Modifier dans les Paramètres',
+              'In den Einstellungen ändern',
+              'Cambiar en Ajustes',
+              '設定で変更',
+            )
+          : context.t(
+              'Turn on in Settings',
+              'Activer dans les Paramètres',
+              'In den Einstellungen aktivieren',
+              'Activar en Ajustes',
+              '設定でオンにする',
+            )}
       </button>
       <button class="ui-btn primary" type="button" onclick={onClose}>
-        {context.t('OK', 'OK')}
+        {context.t('OK', 'OK', 'OK', 'Aceptar', 'OK')}
       </button>
     </div>
   </div>

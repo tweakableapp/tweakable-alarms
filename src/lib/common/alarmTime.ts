@@ -8,6 +8,7 @@
 //==============================================================================
 
 import { CalendarDate, fromDate, today } from '@internationalized/date';
+import { type Lang, translate } from './i18n';
 import { appTz } from './tz';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -18,18 +19,57 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * difference is by CALENDAR day in appTz() (local midnights), not a 24h delta,
  * and rounding absorbs the 23h/25h DST-transition days.
  */
-export function friendlyWhen(triggerAt: number, lang: 'en' | 'fr'): string {
-  const t = (en: string, fr: string) => (lang === 'fr' ? fr : en);
+export function friendlyWhen(triggerAt: number, lang: Lang): string {
   const z = fromDate(new Date(triggerAt * 1000), appTz());
   const time = `${pad(z.hour)}:${pad(z.minute)}`;
+  // Spanish: "a la" before one o'clock, "a las" before any other hour.
+  const esAt = time.startsWith('01:') ? 'a la' : 'a las';
   const diff = dayDiffFromToday(new CalendarDate(z.year, z.month, z.day));
-  if (diff === 0) return t(`Today at ${time}`, `Aujourd'hui à ${time}`);
-  if (diff === 1) return t(`Tomorrow at ${time}`, `Demain à ${time}`);
-  if (diff === -1) return t(`Yesterday at ${time}`, `Hier à ${time}`);
+  if (diff === 0)
+    return translate(
+      lang,
+      `Today at ${time}`,
+      `Aujourd'hui à ${time}`,
+      `Heute um ${time}`,
+      `Hoy ${esAt} ${time}`,
+      `今日の${time}`,
+    );
+  if (diff === 1)
+    return translate(
+      lang,
+      `Tomorrow at ${time}`,
+      `Demain à ${time}`,
+      `Morgen um ${time}`,
+      `Mañana ${esAt} ${time}`,
+      `明日の${time}`,
+    );
+  if (diff === -1)
+    return translate(
+      lang,
+      `Yesterday at ${time}`,
+      `Hier à ${time}`,
+      `Gestern um ${time}`,
+      `Ayer ${esAt} ${time}`,
+      `昨日の${time}`,
+    );
   if (diff >= 2 && diff <= 7)
-    return t(`In ${diff} days at ${time}`, `Dans ${diff} jours à ${time}`);
+    return translate(
+      lang,
+      `In ${diff} days at ${time}`,
+      `Dans ${diff} jours à ${time}`,
+      `In ${diff} Tagen um ${time}`,
+      `Dentro de ${diff} días ${esAt} ${time}`,
+      `${diff}日後の${time}`,
+    );
   if (diff <= -2 && diff >= -7) {
-    return t(`${-diff} days ago at ${time}`, `Il y a ${-diff} jours à ${time}`);
+    return translate(
+      lang,
+      `${-diff} days ago at ${time}`,
+      `Il y a ${-diff} jours à ${time}`,
+      `Vor ${-diff} Tagen um ${time}`,
+      `Hace ${-diff} días ${esAt} ${time}`,
+      `${-diff}日前の${time}`,
+    );
   }
   return `${z.year}-${pad(z.month)}-${pad(z.day)} ${time}`;
 }
@@ -50,12 +90,11 @@ export function dayDiffFromToday(day: { year: number; month: number; day: number
  */
 export function relativeDayWord(
   day: { year: number; month: number; day: number },
-  lang: 'en' | 'fr',
+  lang: Lang,
 ): string | null {
-  const t = (en: string, fr: string) => (lang === 'fr' ? fr : en);
   const diff = dayDiffFromToday(day);
-  if (diff === 0) return t('Today', "Aujourd'hui");
-  if (diff === 1) return t('Tomorrow', 'Demain');
-  if (diff === -1) return t('Yesterday', 'Hier');
+  if (diff === 0) return translate(lang, 'Today', "Aujourd'hui", 'Heute', 'Hoy', '今日');
+  if (diff === 1) return translate(lang, 'Tomorrow', 'Demain', 'Morgen', 'Mañana', '明日');
+  if (diff === -1) return translate(lang, 'Yesterday', 'Hier', 'Gestern', 'Ayer', '昨日');
   return null;
 }

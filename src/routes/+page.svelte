@@ -320,13 +320,28 @@ through @internationalized/date - never the machine's local zone.
   const canSave = $derived(problem === null);
   const validationMsg = $derived(
     problem === 'title'
-      ? context.t('Enter a title for the alarm.', "Entrez un titre pour l'alarme.")
+      ? context.t(
+          'Enter a title for the alarm.',
+          "Entrez un titre pour l'alarme.",
+          'Gib einen Titel für den Wecker ein.',
+          'Escribe un título para la alarma.',
+          'アラームのタイトルを入力してください。',
+        )
       : problem === 'weekdays'
-        ? context.t('Pick at least one weekday.', 'Choisissez au moins un jour de la semaine.')
+        ? context.t(
+            'Pick at least one weekday.',
+            'Choisissez au moins un jour de la semaine.',
+            'Wähle mindestens einen Wochentag.',
+            'Elige al menos un día de la semana.',
+            '曜日を1つ以上選んでください。',
+          )
         : problem === 'past'
           ? context.t(
               'The date and time cannot be in the past.',
               "La date et l'heure ne peuvent pas être dans le passé.",
+              'Datum und Uhrzeit dürfen nicht in der Vergangenheit liegen.',
+              'La fecha y la hora no pueden estar en el pasado.',
+              '過去の日時は指定できません。',
             )
           : null,
   );
@@ -401,7 +416,13 @@ through @internationalized/date - never the machine's local zone.
   function calMenuItems(day: DateValue | undefined) {
     return [
       {
-        label: context.t('+ New alarm', '+ Nouvelle alarme'),
+        label: context.t(
+          '+ New alarm',
+          '+ Nouvelle alarme',
+          '+ Neuer Wecker',
+          '+ Nueva alarma',
+          '+ 新しいアラーム',
+        ),
         onSelect: () => requestNewAlarm(day),
       },
     ];
@@ -701,8 +722,20 @@ through @internationalized/date - never the machine's local zone.
     );
     showFlash(
       wasCreating
-        ? context.t('Alarm created', 'Alarme créée')
-        : context.t('Changes saved', 'Modifications enregistrées'),
+        ? context.t(
+            'Alarm created',
+            'Alarme créée',
+            'Wecker erstellt',
+            'Alarma creada',
+            'アラームを作成しました',
+          )
+        : context.t(
+            'Changes saved',
+            'Modifications enregistrées',
+            'Änderungen gespeichert',
+            'Cambios guardados',
+            '変更を保存しました',
+          ),
     );
     refreshEngine();
   }
@@ -724,7 +757,15 @@ through @internationalized/date - never the machine's local zone.
     clearEditor();
     await loadAlarms();
     void loadUpcoming();
-    showFlash(context.t('Alarm deleted', 'Alarme supprimée'));
+    showFlash(
+      context.t(
+        'Alarm deleted',
+        'Alarme supprimée',
+        'Wecker gelöscht',
+        'Alarma eliminada',
+        'アラームを削除しました',
+      ),
+    );
     refreshEngine();
   }
 
@@ -907,7 +948,7 @@ through @internationalized/date - never the machine's local zone.
   <!-- LEFT column (resizable width): the month calendar + the next alarms -->
   <section class="left" style="width: {leftW}px">
     <div class="pane-head">
-      <h2>{context.t('Calendar', 'Calendrier')}</h2>
+      <h2>{context.t('Calendar', 'Calendrier', 'Kalender', 'Calendario', 'カレンダー')}</h2>
     </div>
     <div class="pane-body">
       <!-- svelte-ignore a11y_no_static_element_interactions (right-click opens the "+ New alarm" menu; keyboard users have the header button) -->
@@ -925,7 +966,13 @@ through @internationalized/date - never the machine's local zone.
     <div
       class="resize-x"
       onpointerdown={(e) => dragResize(e, 'x')}
-      use:tip={context.t('Drag to resize', 'Glisser pour redimensionner')}
+      use:tip={context.t(
+        'Drag to resize',
+        'Glisser pour redimensionner',
+        'Ziehen, um die Größe zu ändern',
+        'Arrastra para cambiar el tamaño',
+        'ドラッグしてサイズを変更',
+      )}
       role="separator"
       aria-orientation="vertical"
     ></div>
@@ -937,7 +984,7 @@ through @internationalized/date - never the machine's local zone.
     <div class="pane-top" class:fill={!showEditor} style={showEditor ? `height: ${topH}px` : ''}>
       <div class="pane-head">
         <div class="alarm-head">
-          <h2>{context.t('Alarms', 'Alarmes')}</h2>
+          <h2>{context.t('Alarms', 'Alarmes', 'Wecker', 'Alarmas', 'アラーム')}</h2>
           <span class="alarm-scope-chip">
             {#if scopeParts.rel}
               <span class="scope-rel">{scopeParts.rel}</span>
@@ -950,7 +997,13 @@ through @internationalized/date - never the machine's local zone.
           class="button btn-primary new-alarm-btn"
           onclick={() => requestNewAlarm()}
         >
-          {context.t('+ New alarm', '+ Nouvelle alarme')}
+          {context.t(
+            '+ New alarm',
+            '+ Nouvelle alarme',
+            '+ Neuer Wecker',
+            '+ Nueva alarma',
+            '+ 新しいアラーム',
+          )}
         </button>
       </div>
       <div class="pane-body">
@@ -965,7 +1018,13 @@ through @internationalized/date - never the machine's local zone.
         <div
           class="resize-y"
           onpointerdown={(e) => dragResize(e, 'y')}
-          use:tip={context.t('Drag to resize', 'Glisser pour redimensionner')}
+          use:tip={context.t(
+            'Drag to resize',
+            'Glisser pour redimensionner',
+            'Ziehen, um die Größe zu ändern',
+            'Arrastra para cambiar el tamaño',
+            'ドラッグしてサイズを変更',
+          )}
           role="separator"
           aria-orientation="horizontal"
         ></div>
@@ -976,7 +1035,7 @@ through @internationalized/date - never the machine's local zone.
       <div class="pane-bottom">
         <div class="pane-head">
           <h2>
-            {context.t('Options', 'Options')}
+            {context.t('Options', 'Options', 'Optionen', 'Opciones', 'オプション')}
           </h2>
           {#if appearancePrefs.zoomControl}
             <div class="section-zoom">
@@ -984,20 +1043,37 @@ through @internationalized/date - never the machine's local zone.
                 type="button"
                 onclick={sectionZoomOut}
                 disabled={sectionZoom <= LIMITS.sectionZoom[0]}
-                aria-label={context.t('Zoom section out', 'Zoom arrière sur la section')}>-</button
+                aria-label={context.t(
+                  'Zoom section out',
+                  'Zoom arrière sur la section',
+                  'Abschnitt verkleinern',
+                  'Alejar la sección',
+                  'セクションを縮小',
+                )}>-</button
               >
               <button
                 type="button"
                 class="pct"
                 onclick={sectionZoomReset}
-                aria-label={context.t('Reset section zoom', 'Réinitialiser le zoom de la section')}
-                >{Math.round(sectionZoom * 100)}%</button
+                aria-label={context.t(
+                  'Reset section zoom',
+                  'Réinitialiser le zoom de la section',
+                  'Zoom des Abschnitts zurücksetzen',
+                  'Restablecer el zoom de la sección',
+                  'セクションのズームをリセット',
+                )}>{Math.round(sectionZoom * 100)}%</button
               >
               <button
                 type="button"
                 onclick={sectionZoomIn}
                 disabled={sectionZoom >= LIMITS.sectionZoom[1]}
-                aria-label={context.t('Zoom section in', 'Zoom avant sur la section')}>+</button
+                aria-label={context.t(
+                  'Zoom section in',
+                  'Zoom avant sur la section',
+                  'Abschnitt vergrößern',
+                  'Acercar la sección',
+                  'セクションを拡大',
+                )}>+</button
               >
             </div>
           {/if}
@@ -1012,7 +1088,7 @@ through @internationalized/date - never the machine's local zone.
              Cancel + Save on the right. -->
         <div class="editor-actions">
           <button type="button" class="button btn-danger" onclick={requestDelete}
-            >{context.t('Delete', 'Supprimer')}</button
+            >{context.t('Delete', 'Supprimer', 'Löschen', 'Eliminar', '削除')}</button
           >
           <div class="editor-flash" role="status" aria-live="polite">
             {#if flash}
@@ -1024,13 +1100,15 @@ through @internationalized/date - never the machine's local zone.
               type="button"
               class="button btn-secondary"
               disabled={!dirty}
-              onclick={cancelEdit}>{context.t('Cancel', 'Annuler')}</button
+              onclick={cancelEdit}
+              >{context.t('Cancel', 'Annuler', 'Abbrechen', 'Cancelar', 'キャンセル')}</button
             >
             <button
               type="button"
               class="button btn-primary"
               disabled={!dirty || !canSave}
-              onclick={() => void save()}>{context.t('Save', 'Enregistrer')}</button
+              onclick={() => void save()}
+              >{context.t('Save', 'Enregistrer', 'Speichern', 'Guardar', '保存')}</button
             >
           </div>
         </div>
@@ -1081,12 +1159,18 @@ through @internationalized/date - never the machine's local zone.
     >
       <header class="a-set-top" class:is-mac={tw()?.platform === 'darwin'}>
         <h2 class="a-set-title" id="new-alarm-title">
-          {context.t('New alarm', 'Nouvelle alarme')}
+          {context.t(
+            'New alarm',
+            'Nouvelle alarme',
+            'Neuer Wecker',
+            'Nueva alarma',
+            '新しいアラーム',
+          )}
         </h2>
         <button
           class="a-set-x"
           type="button"
-          aria-label={context.t('Close', 'Fermer')}
+          aria-label={context.t('Close', 'Fermer', 'Schließen', 'Cerrar', '閉じる')}
           onclick={requestCancelCreate}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1099,13 +1183,14 @@ through @internationalized/date - never the machine's local zone.
       </div>
       <div class="new-alarm-actions">
         <button class="button btn-secondary" type="button" onclick={requestCancelCreate}
-          >{context.t('Cancel', 'Annuler')}</button
+          >{context.t('Cancel', 'Annuler', 'Abbrechen', 'Cancelar', 'キャンセル')}</button
         >
         <button
           class="button btn-primary"
           type="button"
           disabled={!canSave}
-          onclick={() => void save()}>{context.t('Create', 'Créer')}</button
+          onclick={() => void save()}
+          >{context.t('Create', 'Créer', 'Erstellen', 'Crear', '作成')}</button
         >
       </div>
     </div>
@@ -1116,7 +1201,7 @@ through @internationalized/date - never the machine's local zone.
   <ContextMenu
     x={calMenu.x}
     y={calMenu.y}
-    label={context.t('Calendar', 'Calendrier')}
+    label={context.t('Calendar', 'Calendrier', 'Kalender', 'Calendario', 'カレンダー')}
     items={calMenuItems(calMenu.day)}
     onClose={() => (calMenu = null)}
   />
@@ -1127,18 +1212,39 @@ through @internationalized/date - never the machine's local zone.
        new alarm, or leaving the New alarm dialog). -->
   <ConfirmDialog
     id="discard-title"
-    title={context.t('Discard changes?', 'Abandonner les modifications ?')}
+    title={context.t(
+      'Discard changes?',
+      'Abandonner les modifications ?',
+      'Änderungen verwerfen?',
+      '¿Descartar los cambios?',
+      '変更を破棄しますか？',
+    )}
   >
     {context.t(
       'This alarm has unsaved changes. If you continue they will be lost.',
       'Cette alarme a des modifications non enregistrées. Si vous continuez, elles seront perdues.',
+      'Dieser Wecker hat nicht gespeicherte Änderungen. Wenn du fortfährst, gehen sie verloren.',
+      'Esta alarma tiene cambios sin guardar. Si continúas, se perderán.',
+      'このアラームには保存されていない変更があります。続けると変更は失われます。',
     )}
     {#snippet actions()}
       <button class="button btn-secondary" type="button" onclick={cancelDiscard}
-        >{context.t('Keep editing', 'Continuer la modification')}</button
+        >{context.t(
+          'Keep editing',
+          'Continuer la modification',
+          'Weiter bearbeiten',
+          'Seguir editando',
+          '編集を続ける',
+        )}</button
       >
       <button class="button btn-danger" type="button" onclick={confirmDiscard}
-        >{context.t('Discard changes', 'Abandonner les modifications')}</button
+        >{context.t(
+          'Discard changes',
+          'Abandonner les modifications',
+          'Änderungen verwerfen',
+          'Descartar cambios',
+          '変更を破棄',
+        )}</button
       >
     {/snippet}
   </ConfirmDialog>
@@ -1148,18 +1254,27 @@ through @internationalized/date - never the machine's local zone.
   <!-- Delete confirmation (destructive, so it asks first). -->
   <ConfirmDialog
     id="delete-title"
-    title={context.t('Delete this alarm?', 'Supprimer cette alarme ?')}
+    title={context.t(
+      'Delete this alarm?',
+      'Supprimer cette alarme ?',
+      'Diesen Wecker löschen?',
+      '¿Eliminar esta alarma?',
+      'このアラームを削除しますか？',
+    )}
   >
     {context.t(
       'This alarm will be permanently removed. This cannot be undone.',
       'Cette alarme sera supprimée définitivement. Cette action est irréversible.',
+      'Dieser Wecker wird endgültig entfernt. Das lässt sich nicht rückgängig machen.',
+      'Esta alarma se eliminará para siempre. No se puede deshacer.',
+      'このアラームは完全に削除されます。この操作は元に戻せません。',
     )}
     {#snippet actions()}
       <button class="button btn-secondary" type="button" onclick={() => (deleteConfirmOpen = false)}
-        >{context.t('Cancel', 'Annuler')}</button
+        >{context.t('Cancel', 'Annuler', 'Abbrechen', 'Cancelar', 'キャンセル')}</button
       >
       <button class="button btn-danger" type="button" onclick={() => void confirmDelete()}
-        >{context.t('Delete', 'Supprimer')}</button
+        >{context.t('Delete', 'Supprimer', 'Löschen', 'Eliminar', '削除')}</button
       >
     {/snippet}
   </ConfirmDialog>
@@ -1171,7 +1286,7 @@ through @internationalized/date - never the machine's local zone.
     <button
       class="ui-icon-btn"
       type="button"
-      aria-label={context.t('Dismiss', 'Fermer')}
+      aria-label={context.t('Dismiss', 'Fermer', 'Schließen', 'Cerrar', '閉じる')}
       onclick={() => (errorMsg = '')}>&times;</button
     >
   </div>

@@ -84,11 +84,17 @@ plays when the window opens and whenever a new alarm joins the list.
     return s.val * 86400;
   }
   const minutesLabel = (n: number) =>
-    n === 1 ? context.t('1 minute', '1 minute') : context.t(`${n} minutes`, `${n} minutes`);
+    n === 1
+      ? context.t('1 minute', '1 minute', '1 Minute', '1 minuto', '1分')
+      : context.t(`${n} minutes`, `${n} minutes`, `${n} Minuten`, `${n} minutos`, `${n}分`);
   const hoursLabel = (n: number) =>
-    n === 1 ? context.t('1 hour', '1 heure') : context.t(`${n} hours`, `${n} heures`);
+    n === 1
+      ? context.t('1 hour', '1 heure', '1 Stunde', '1 hora', '1時間')
+      : context.t(`${n} hours`, `${n} heures`, `${n} Stunden`, `${n} horas`, `${n}時間`);
   const daysLabel = (n: number) =>
-    n === 1 ? context.t('1 day', '1 jour') : context.t(`${n} days`, `${n} jours`);
+    n === 1
+      ? context.t('1 day', '1 jour', '1 Tag', '1 día', '1日')
+      : context.t(`${n} days`, `${n} jours`, `${n} Tage`, `${n} días`, `${n}日`);
 
   /**
    * This window's own zoom (Ctrl +/-/0, Ctrl+wheel, the header cluster), kept
@@ -262,28 +268,40 @@ plays when the window opens and whenever a new alarm joins the list.
     <img class="alarm-ico" src="/favicon.png" alt="" width="18" height="18" />
     <span class="alarm-heading">
       {pending.length > 1
-        ? context.t(`${pending.length} alarms`, `${pending.length} alarmes`)
-        : context.t('Alarm', 'Alarme')}
+        ? context.t(
+            `${pending.length} alarms`,
+            `${pending.length} alarmes`,
+            `${pending.length} Wecker`,
+            `${pending.length} alarmas`,
+            `${pending.length}件のアラーム`,
+          )
+        : context.t('Alarm', 'Alarme', 'Wecker', 'Alarma', 'アラーム')}
     </span>
     <div class="alarm-zoom">
       <button
         type="button"
         onclick={zoomOut}
         disabled={zoom <= ZOOM_MIN}
-        aria-label={context.t('Zoom out', 'Zoom arrière')}>-</button
+        aria-label={context.t('Zoom out', 'Zoom arrière', 'Verkleinern', 'Alejar', '縮小')}
+        >-</button
       >
       <button
         type="button"
         class="pct"
         onclick={zoomReset}
-        aria-label={context.t('Reset zoom', 'Réinitialiser le zoom')}
-        >{Math.round(zoom * 100)}%</button
+        aria-label={context.t(
+          'Reset zoom',
+          'Réinitialiser le zoom',
+          'Zoom zurücksetzen',
+          'Restablecer zoom',
+          'ズームをリセット',
+        )}>{Math.round(zoom * 100)}%</button
       >
       <button
         type="button"
         onclick={zoomIn}
         disabled={zoom >= ZOOM_MAX}
-        aria-label={context.t('Zoom in', 'Zoom avant')}>+</button
+        aria-label={context.t('Zoom in', 'Zoom avant', 'Vergrößern', 'Acercar', '拡大')}>+</button
       >
     </div>
   </div>
@@ -292,6 +310,7 @@ plays when the window opens and whenever a new alarm joins the list.
   {/if}
   <ul class="alarm-items">
     {#each pending as a (a.id)}
+      {@const remaining = remainingSecs(a.id)}
       <li class="alarm-item">
         <div class="alarm-info">
           <span class="alarm-t">{a.title}</span>
@@ -309,6 +328,9 @@ plays when the window opens and whenever a new alarm joins the list.
                   >{context.t(
                     `There is no day ${ci.intendedDay} this period, so the alarm rang on the last day instead.`,
                     `Il n'y a pas de jour ${ci.intendedDay} cette fois-ci : l'alarme a sonné le dernier jour à la place.`,
+                    `In diesem Zeitraum gibt es keinen ${ci.intendedDay}. Tag, daher hat der Wecker stattdessen am letzten Tag geklingelt.`,
+                    `Esta vez no hay día ${ci.intendedDay}, así que la alarma sonó el último día.`,
+                    `今回の期間には${ci.intendedDay}日がないため、代わりに末日にアラームが鳴りました。`,
                   )}</span
                 >
               {/if}
@@ -316,14 +338,23 @@ plays when the window opens and whenever a new alarm joins the list.
           {/if}
         </div>
         <div class="alarm-defer">
-          <span class="defer-heading">{context.t('Defer by', 'Reporter de')}</span>
+          <span class="defer-heading"
+            >{context.t(
+              'Defer by',
+              'Reporter de',
+              'Verschieben um',
+              'Posponer',
+              '延期する時間',
+            )}</span
+          >
           <div class="defer-row">
             <select
               class="defer-select"
               value={deferValue(a.id, 'min')}
               onchange={(e) => setDefer(a.id, 'min', e.currentTarget.value)}
             >
-              <option value="">{context.t('Minutes', 'Minutes')}</option>
+              <option value="">{context.t('Minutes', 'Minutes', 'Minuten', 'Minutos', '分')}</option
+              >
               {#each MIN_OPTS as m (m)}
                 <option value={String(m)}>{minutesLabel(m)}</option>
               {/each}
@@ -333,7 +364,7 @@ plays when the window opens and whenever a new alarm joins the list.
               value={deferValue(a.id, 'hr')}
               onchange={(e) => setDefer(a.id, 'hr', e.currentTarget.value)}
             >
-              <option value="">{context.t('Hours', 'Heures')}</option>
+              <option value="">{context.t('Hours', 'Heures', 'Stunden', 'Horas', '時間')}</option>
               {#each HOUR_OPTS as h (h)}
                 <option value={String(h)}>{hoursLabel(h)}</option>
               {/each}
@@ -343,7 +374,7 @@ plays when the window opens and whenever a new alarm joins the list.
               value={deferValue(a.id, 'day')}
               onchange={(e) => setDefer(a.id, 'day', e.currentTarget.value)}
             >
-              <option value="">{context.t('Days', 'Jours')}</option>
+              <option value="">{context.t('Days', 'Jours', 'Tage', 'Días', '日数')}</option>
               {#each DAY_OPTS as d (d)}
                 <option value={String(d)}>{daysLabel(d)}</option>
               {/each}
@@ -352,7 +383,14 @@ plays when the window opens and whenever a new alarm joins the list.
               class="button defer-btn"
               type="button"
               disabled={deferSecs(a.id) <= 0}
-              onclick={() => void defer(a.id)}>{context.t('Defer...', 'Reporter...')}</button
+              onclick={() => void defer(a.id)}
+              >{context.t(
+                'Defer...',
+                'Reporter...',
+                'Verschieben...',
+                'Posponer...',
+                '延期...',
+              )}</button
             >
           </div>
         </div>
@@ -363,12 +401,18 @@ plays when the window opens and whenever a new alarm joins the list.
           <button
             class="button"
             type="button"
-            disabled={remainingSecs(a.id) > 0 || deferSecs(a.id) > 0}
+            disabled={remaining > 0 || deferSecs(a.id) > 0}
             onclick={() => void ack(a.id)}
           >
-            {remainingSecs(a.id) > 0
-              ? `${context.t('Acknowledge', 'Acquitter')} (${remainingSecs(a.id)})`
-              : context.t('Acknowledge', 'Acquitter')}
+            {remaining > 0
+              ? context.t(
+                  `Acknowledge (${remaining})`,
+                  `Acquitter (${remaining})`,
+                  `Bestätigen (${remaining})`,
+                  `Confirmar (${remaining})`,
+                  `確認（${remaining}）`,
+                )
+              : context.t('Acknowledge', 'Acquitter', 'Bestätigen', 'Confirmar', '確認')}
           </button>
         </div>
       </li>

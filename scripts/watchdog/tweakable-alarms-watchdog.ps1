@@ -3,7 +3,7 @@
 
 #
 # Saved as UTF-8 WITH a byte order mark: Windows PowerShell 5.1 reads a script without one in the
-# ANSI code page, which garbles the French accents of the dialogs. Keep the BOM when editing.
+# ANSI code page, which garbles the accents and the Japanese of the dialogs. Keep the BOM when editing.
 #
 # Tweakable Alarms watchdog (Windows): detects the app NOT RUNNING and also RUNNING BUT NOT
 # WORKING, and asks whether to (re)launch it. The Windows twin of tweakable-alarms-watchdog.sh
@@ -41,7 +41,6 @@
 #   - The app is back meanwhile (running again / responding again) -> the dialog closes by itself.
 # Uninstalled app (its Start-menu shortcut gone, two checks in a row): the watchdog removes itself (its
 # Scheduled Task and folder) instead of asking to relaunch an app that is not installed.
-# Keep this file pure ASCII: Windows PowerShell 5.1 reads a BOM-less script as ANSI.
 
 param(
   # The app's identity in the core (its folder under the core's apps\ folder); the app passes it.
@@ -55,9 +54,34 @@ $ASK_TIMEOUT_SECS = 300
 $RELAUNCH_GRACE_SECS = 180 # after our relaunch, the app's time to start (and rebuild) before we ask again
 $RECHECK_MS = 3000 # while a dialog waits: how often to look whether the app came back
 $title = 'Tweakable Alarms'
-# The dialogs follow the computer's display language (French, else English).
-$isFrench = (Get-UICulture).TwoLetterISOLanguageName -eq 'fr'
-function Get-Text([string]$en, [string]$fr) { if ($isFrench) { $fr } else { $en } }
+# The dialogs follow the computer's display language: en, fr, de, es or ja, English for any other.
+# Asked of Windows itself (GetUserDefaultUILanguage), and only when a dialog shows (it compiles a
+# small helper): in a console, Get-UICulture gives English for Japanese (.NET's console fallback UI
+# culture, used where the console cannot show the language), so it is only the fallback.
+$uiLang = $null
+function Get-DialogLang {
+  try {
+    Add-Type -Namespace AlarmsWatchdog -Name Lang -MemberDefinition `
+      '[DllImport("kernel32.dll")] public static extern ushort GetUserDefaultUILanguage();'
+    $lang = [Globalization.CultureInfo]::new([int][AlarmsWatchdog.Lang]::GetUserDefaultUILanguage()).TwoLetterISOLanguageName
+  } catch {
+    $lang = (Get-UICulture).TwoLetterISOLanguageName
+  }
+  if ($lang -notin @('fr', 'de', 'es', 'ja')) { $lang = 'en' }
+  return $lang
+}
+
+# T EN FR DE ES JA: the text in the dialogs' language, as the app's t() (every language is given).
+function T([string]$en, [string]$fr, [string]$de, [string]$es, [string]$ja) {
+  if (-not $script:uiLang) { $script:uiLang = Get-DialogLang }
+  switch ($script:uiLang) {
+    'fr' { return $fr }
+    'de' { return $de }
+    'es' { return $es }
+    'ja' { return $ja }
+    default { return $en }
+  }
+}
 
 $stateDir = Join-Path ([IO.Path]::GetTempPath()) 'tweakable-alarms-watchdog'
 $declinedDead = Join-Path $stateDir 'declined-dead'   # said No to "not running"
@@ -262,7 +286,11 @@ function Show-Dialog([string]$message, [string[]]$buttons, [int]$timeoutSecs, [s
     OK  = [System.Windows.Forms.DialogResult]::OK
   }
   # $buttons are the keys above; the text shown is in the dialogs' language.
-  $labels = @{ Yes = (Get-Text 'Yes' 'Oui'); No = (Get-Text 'No' 'Non'); OK = 'OK' }
+  $labels = @{
+    Yes = (T 'Yes' 'Oui' 'Ja' 'Sí' 'はい')
+    No  = (T 'No' 'Non' 'Nein' 'No' 'いいえ')
+    OK  = 'OK'
+  }
   # RightToLeft: add the last button first so they read in the given order.
   for ($i = $buttons.Count - 1; $i -ge 0; $i--) {
     $b = New-Object System.Windows.Forms.Button
@@ -310,10 +338,16 @@ function Show-Dialog([string]$message, [string[]]$buttons, [int]$timeoutSecs, [s
 
 function Start-App {
   if (-not $script:launcher) {
-    $message = Get-Text ("Cannot relaunch: no Start-menu shortcut for the app was found.`n`n" +
+    $message = T ("Cannot relaunch: no Start-menu shortcut for the app was found.`n`n" +
       'Is Tweakable Alarms installed through Tweakable?') `
       ("Impossible de relancer : aucun raccourci du menu Démarrer n'a été trouvé pour l'application.`n`n" +
-      'Tweakable Alarms est-elle installée avec Tweakable ?')
+      'Tweakable Alarms est-elle installée avec Tweakable ?') `
+      ("Die App kann nicht neu gestartet werden: Es wurde keine Startmenü-Verknüpfung für sie gefunden.`n`n" +
+      'Ist Tweakable Alarms über Tweakable installiert?') `
+      ("No se puede volver a abrir la app: no se encontró ningún acceso directo del menú Inicio para ella.`n`n" +
+      '¿Tweakable Alarms está instalada con Tweakable?') `
+      ("再起動できません：アプリのスタートメニューのショートカットが見つかりませんでした。`n`n" +
+      'Tweakable AlarmsはTweakableでインストールされていますか？')
     $null = Show-Dialog $message @('OK') 0
     return
   }
@@ -379,10 +413,16 @@ if ($appProc) {
   Initialize-Native
   $script:launcher = Find-Launcher
   $script:appIcon = if ($script:launcher) { Get-AppIcon $script:launcher } else { $null }
-  $message = Get-Text ("Tweakable Alarms is running but NOT responding - alarms may not ring.`n`n" +
+  $message = T ("Tweakable Alarms is running but NOT responding - alarms may not ring.`n`n" +
     'Kill it and relaunch now?') `
     ("Tweakable Alarms est lancée mais NE RÉPOND PAS - les alarmes risquent de ne pas sonner.`n`n" +
-    "L'arrêter et la relancer maintenant ?")
+    "Forcer son arrêt et la relancer maintenant ?") `
+    ("Tweakable Alarms läuft, REAGIERT aber NICHT - die Wecker klingeln möglicherweise nicht.`n`n" +
+    'Jetzt beenden und neu starten?') `
+    ("Tweakable Alarms se está ejecutando, pero NO RESPONDE; es posible que las alarmas no suenen.`n`n" +
+    '¿Forzar su cierre y volver a abrirla ahora?') `
+    ("Tweakable Alarmsは実行中ですが、応答していません。アラームが鳴らない可能性があります。`n`n" +
+    '強制終了して今すぐ再起動しますか？')
   # Responding again meanwhile (or gone - the next tick asks the right question): no question left.
   $answer = Show-Dialog $message @('Yes', 'No') $ASK_TIMEOUT_SECS { (Test-Healthy) -or -not (Find-App) }
   switch ($answer) {
@@ -411,10 +451,16 @@ Lock-Dialog
 $script:appIcon = if ($script:launcher) { Get-AppIcon $script:launcher } else { $null }
 # Finding the shortcut takes a moment: the app may have started meanwhile.
 if (Find-App) { exit 0 }
-$message = Get-Text ("Tweakable Alarms is NOT running - alarms will not ring.`n`n" +
+$message = T ("Tweakable Alarms is NOT running - alarms will not ring.`n`n" +
   'Relaunch it now?') `
   ("Tweakable Alarms N'EST PAS lancée - les alarmes ne sonneront pas.`n`n" +
-  'La relancer maintenant ?')
+  'La relancer maintenant ?') `
+  ("Tweakable Alarms läuft NICHT - die Wecker werden nicht klingeln.`n`n" +
+  'Jetzt neu starten?') `
+  ("Tweakable Alarms NO se está ejecutando; las alarmas no sonarán.`n`n" +
+  '¿Volver a abrirla ahora?') `
+  ("Tweakable Alarmsは実行されていません。このままではアラームが鳴りません。`n`n" +
+  '今すぐ再起動しますか？')
 # Running again meanwhile (relaunched by the user, or a slow start): no question left.
 $answer = Show-Dialog $message @('Yes', 'No') $ASK_TIMEOUT_SECS { [bool](Find-App) }
 switch ($answer) {

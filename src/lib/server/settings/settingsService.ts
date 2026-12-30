@@ -14,6 +14,7 @@
 import { runInTransaction } from '../dbUtils';
 import { getSetting, upsertSetting } from './settingsRepository';
 import type { ContextServer } from '../context';
+import { LANGS, type Lang, normalizeLang } from '../../common/i18n';
 import { appTz, isValidTz, setAppTz, systemTz } from '$lib/common/tz';
 import { nowSecs, retimeRecurringAlarms } from '../alarms/alarmsService';
 
@@ -73,41 +74,49 @@ export async function getLayout(context: ContextServer): Promise<Layout | null> 
 export async function saveLayout(context: ContextServer, layout: unknown): Promise<void> {
   const clean = sanitizeLayout(layout);
   if (!clean) {
-    throw new Error(context.t('Invalid layout.', 'Disposition invalide.'));
+    throw new Error(
+      context.t(
+        'Invalid layout.',
+        'Disposition invalide.',
+        'Ungültiges Layout.',
+        'Disposición no válida.',
+        '無効なレイアウトです。',
+      ),
+    );
   }
   await runInTransaction(context, async (ctx) =>
     upsertSetting(ctx, LAYOUT_KEY, JSON.stringify({ ...(await getLayout(ctx)), ...clean })),
   );
 }
 
-// The app's OWN interface language (en | fr), persisted in the app's database.
-// Seeded on the server (+layout.server.ts) so the first render is already in
-// the right language, and switched live from Settings > Language.
+// The app's OWN interface language (one of LANGS, i18n.ts), persisted in the
+// app's database. Seeded on the server (+layout.server.ts) so the first render
+// is already in the right language, and switched live from Settings > Language.
 
 /**
  * The language the app starts in while none is saved: the one the Core passes
  * (its assistant's language, TWEAKABLE_DEFAULT_LANG), else English - also when
  * the app runs without a Core.
  */
-export function defaultLang(): 'en' | 'fr' {
-  return process.env.TWEAKABLE_DEFAULT_LANG === 'fr' ? 'fr' : 'en';
+export function defaultLang(): Lang {
+  return normalizeLang(process.env.TWEAKABLE_DEFAULT_LANG);
 }
 
 /**
  * The interface language: the one saved in Settings > Language, else
  * defaultLang().
  */
-export async function getLang(context: ContextServer): Promise<'en' | 'fr'> {
+export async function getLang(context: ContextServer): Promise<Lang> {
   const saved = await getSetting(context, LANG_KEY);
-  return saved === 'fr' || saved === 'en' ? saved : defaultLang();
+  return saved !== null && LANGS.includes(saved) ? saved : defaultLang();
 }
 
 /**
  * Persist the interface language (coerced to a supported value) in one
  * transaction.
  */
-export async function saveLang(context: ContextServer, lang: unknown): Promise<'en' | 'fr'> {
-  const clean = lang === 'fr' ? 'fr' : 'en';
+export async function saveLang(context: ContextServer, lang: unknown): Promise<Lang> {
+  const clean = normalizeLang(lang);
   await runInTransaction(context, (ctx) => upsertSetting(ctx, LANG_KEY, clean));
   return clean;
 }
@@ -199,7 +208,15 @@ export async function applyTimezone(context: ContextServer): Promise<string> {
 export async function saveTimezone(context: ContextServer, zone: unknown): Promise<TimezoneState> {
   const clean = typeof zone === 'string' ? zone.trim() : '';
   if (clean && !isValidTz(clean)) {
-    throw new Error(context.t('Unknown time zone.', 'Fuseau horaire inconnu.'));
+    throw new Error(
+      context.t(
+        'Unknown time zone.',
+        'Fuseau horaire inconnu.',
+        'Unbekannte Zeitzone.',
+        'Zona horaria desconocida.',
+        '不明なタイムゾーンです。',
+      ),
+    );
   }
   await runInTransaction(context, (ctx) => upsertSetting(ctx, TZ_KEY, clean));
   await applyTimezone(context);

@@ -278,6 +278,39 @@ function findLauncherEntry(id) {
   return null;
 }
 
+/**
+ * The app's languages (src/lib/common/i18n.ts LANGS), for the texts written in
+ * every language at once.
+ */
+const LANGS = ['en', 'fr', 'de', 'es', 'ja'];
+
+/**
+ * The text of `lang` among the app's languages (English for any other), as
+ * src/lib/common/i18n.ts translate().
+ */
+function translate(lang, en, fr, de, es, ja) {
+  return { en, fr, de, es, ja }[lang] ?? en;
+}
+
+/**
+ * The Linux autostart entry's Comment lines, in every language at once
+ * (Comment[de]=...): the desktop shows the one of its own locale, so the entry
+ * needs no rewrite when a language changes. `name` is already on one line.
+ */
+function autostartComments(name) {
+  return LANGS.map((lang) => {
+    const text = translate(
+      lang,
+      `Start ${name} in the background at login`,
+      `Démarre ${name} en arrière-plan à l'ouverture de session`,
+      `Startet ${name} bei der Anmeldung im Hintergrund`,
+      `Ejecuta ${name} en segundo plano al iniciar sesión`,
+      `ログイン時に${name}をバックグラウンドで起動します`,
+    );
+    return lang === 'en' ? `Comment=${text}` : `Comment[${lang}]=${text}`;
+  });
+}
+
 function linuxBackend(id, appName) {
   const file = path.join(
     xdgDir('XDG_CONFIG_HOME', ['.config']),
@@ -296,7 +329,7 @@ function linuxBackend(id, appName) {
         '[Desktop Entry]',
         'Type=Application',
         `Name=${oneLine(appName)}`,
-        `Comment=Start ${oneLine(appName)} in the background at login`,
+        ...autostartComments(oneLine(appName)),
         `Exec=${exec} ${BACKGROUND_FLAG}`,
         ...(launcher.icon ? [`Icon=${launcher.icon}`] : []),
         'Terminal=false',
@@ -443,4 +476,11 @@ function createAutostart(d) {
   };
 }
 
-module.exports = { createAutostart, startHidden, takeStartHidden, coreExe, coreBundleId };
+module.exports = {
+  createAutostart,
+  startHidden,
+  takeStartHidden,
+  coreExe,
+  coreBundleId,
+  autostartComments,
+};

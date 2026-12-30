@@ -125,25 +125,53 @@ pane evenly: the whole calendar grows as the left column is drag-resized.
              plain aria-label prop. -->
         <Calendar.PrevButton class="cal-nav">
           {#snippet child({ props })}
-            <button {...props} aria-label={context.t('Previous month', 'Mois précédent')}
-              >&#8249;</button
+            <button
+              {...props}
+              aria-label={context.t(
+                'Previous month',
+                'Mois précédent',
+                'Vorheriger Monat',
+                'Mes anterior',
+                '前の月',
+              )}>&#8249;</button
             >
           {/snippet}
         </Calendar.PrevButton>
         <div class="cal-selects">
           <Calendar.MonthSelect
             class="cal-select"
-            aria-label={context.t('Select month', 'Choisir le mois')}
+            aria-label={context.t(
+              'Select month',
+              'Choisir le mois',
+              'Monat auswählen',
+              'Seleccionar mes',
+              '月を選択',
+            )}
           />
           <Calendar.YearSelect
             class="cal-select"
             {years}
-            aria-label={context.t('Select year', "Choisir l'année")}
+            aria-label={context.t(
+              'Select year',
+              "Choisir l'année",
+              'Jahr auswählen',
+              'Seleccionar año',
+              '年を選択',
+            )}
           />
         </div>
         <Calendar.NextButton class="cal-nav">
           {#snippet child({ props })}
-            <button {...props} aria-label={context.t('Next month', 'Mois suivant')}>&#8250;</button>
+            <button
+              {...props}
+              aria-label={context.t(
+                'Next month',
+                'Mois suivant',
+                'Nächster Monat',
+                'Mes siguiente',
+                '次の月',
+              )}>&#8250;</button
+            >
           {/snippet}
         </Calendar.NextButton>
       </div>
@@ -179,9 +207,12 @@ pane evenly: the whole calendar grows as the left column is drag-resized.
           use:tip={context.t(
             'Jump to the current month and select today',
             "Aller au mois courant et sélectionner aujourd'hui",
+            'Zum aktuellen Monat springen und heute auswählen',
+            'Ir al mes actual y seleccionar el día de hoy',
+            '今月に移動して今日を選択',
           )}
         >
-          {context.t('Today', "Aujourd'hui")}
+          {context.t('Today', "Aujourd'hui", 'Heute', 'Hoy', '今日')}
         </button>
       </div>
     {/snippet}

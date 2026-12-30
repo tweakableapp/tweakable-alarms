@@ -14,6 +14,7 @@ import {
   type Recurrence,
   clampInfo,
   describe as describeRule,
+  intlLocale,
   nextOccurrenceAfter,
   nextOccurrences,
   occurrencesInRange,
@@ -127,5 +128,17 @@ describe('recurrence', () => {
     expect(describeRule(rule({ type: 'daily', anchor: '2026-03-02' }), 'fr')).toBe(
       'Tous les jours',
     );
+  });
+
+  it('describes a rule in German, Spanish and Japanese, with their own date names', () => {
+    const weekly = rule({ type: 'weekly', anchor: '2026-03-02', weekdays: [1, 3] });
+    expect(describeRule(weekly, 'de')).toMatch(/^Wöchentlich am Mo\.?, Mi\.?$/);
+    expect(describeRule(weekly, 'es')).toMatch(/^Cada semana: lun\.?, mié\.?$/);
+    // Japanese lists with 「、」, not the English ", ".
+    expect(describeRule(weekly, 'ja')).toMatch(/^毎週月(曜日)?、水(曜日)?$/);
+    // A language the app does not have: English.
+    expect(describeRule(weekly, 'it')).toBe('Weekly on Mon, Wed');
+    expect(intlLocale('ja')).toBe('ja-JP');
+    expect(intlLocale('it')).toBe('en-US');
   });
 });

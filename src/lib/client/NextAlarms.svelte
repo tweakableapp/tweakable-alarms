@@ -52,9 +52,25 @@
 </script>
 
 <div class="next-alarms">
-  <h3 class="next-alarms-head">{context.t('Next alarms', 'Prochaines alarmes')}</h3>
+  <h3 class="next-alarms-head">
+    {context.t(
+      'Next alarms',
+      'Prochaines alarmes',
+      'Nächste Wecker',
+      'Próximas alarmas',
+      '今後のアラーム',
+    )}
+  </h3>
   {#if items.length === 0}
-    <p class="next-empty">{context.t('No upcoming alarms.', 'Aucune alarme à venir.')}</p>
+    <p class="next-empty">
+      {context.t(
+        'No upcoming alarms.',
+        'Aucune alarme à venir.',
+        'Keine anstehenden Wecker.',
+        'No hay próximas alarmas.',
+        '今後のアラームはありません。',
+      )}
+    </p>
   {:else}
     <ul class="next-list">
       {#each items as item (item.key)}

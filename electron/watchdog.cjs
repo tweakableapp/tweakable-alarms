@@ -27,6 +27,10 @@
 // app run from an installed Tweakable (autostart.cjs coreExe): a development
 // launch or the Assistant's repro copy has no Start-menu entry to relaunch, and
 // installing for it would re-target the real app's watchdog.
+//
+// The names the OS shows (the macOS login item, the Windows task's
+// description) are in the app's language, written at install: a language
+// change rewrites them (init() again, from main.cjs's setLang).
 //==============================================================================
 
 const { execFile } = require('node:child_process');
@@ -51,6 +55,36 @@ function run(file, args) {
       resolve({ ok: !err, stdout: String(stdout || '') }),
     );
   });
+}
+
+/**
+ * The watchdog's name as the OS shows it ("<App name> watchdog"), in the app's
+ * language: `t` is main.cjs's t(en, fr, de, es, ja). Only a display name -
+ * never an identifier the code looks up again.
+ */
+function watchdogName(t, appName) {
+  return t(
+    `${appName} watchdog`,
+    `Surveillance de ${appName}`,
+    `Überwachung von ${appName}`,
+    `Vigilancia de ${appName}`,
+    `${appName}の監視`,
+  );
+}
+
+/**
+ * The Windows Scheduled Task's description (Task Scheduler's Description
+ * column), in the app's language.
+ */
+function taskDescription(t, appName) {
+  const name = watchdogName(t, appName);
+  return t(
+    `${name}: checks every minute that the app is running and responding, and asks to relaunch it when not. Installed by the app (Settings > General > Watchdog).`,
+    `${name} : vérifie toutes les minutes que l'application tourne et répond et, sinon, propose de la relancer. Installée par l'application (Paramètres > Général > Surveillance).`,
+    `${name}: prüft jede Minute, ob die App läuft und reagiert, und fragt sonst, ob sie neu gestartet werden soll. Von der App installiert (Einstellungen > Allgemein > Überwachung).`,
+    `${name}: comprueba cada minuto que la app se está ejecutando y responde; si no, pregunta si quieres volver a abrirla. Instalada por la app (Ajustes > General > Vigilancia).`,
+    `${name}：アプリが実行中で応答しているかを1分ごとに確認し、応答がない場合は再起動するかどうかを尋ねます。アプリによってインストールされました（設定 > 一般 > 監視）。`,
+  );
 }
 
 function readOrNull(file) {
@@ -79,7 +113,7 @@ function localIso(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
 }
 
-function windowsBackend(id, hbDir, appName) {
+function windowsBackend(id, hbDir, appName, t) {
   const sys32 = path.join(
     process.env.SystemRoot || process.env.windir || 'C:\\Windows',
     'System32',
@@ -89,7 +123,7 @@ function windowsBackend(id, hbDir, appName) {
   const dir = path.join(local, NAME);
   const script = path.join(dir, `${NAME}.ps1`);
   // What the installed task was made from: a change (another identity, a moved
-  // %TEMP%) re-creates it.
+  // %TEMP%, its description in another language) re-creates it.
   const stampFile = path.join(dir, 'task.json');
   const task = `tweakable-app-${id}-watchdog`;
   const args = [
@@ -103,7 +137,8 @@ function windowsBackend(id, hbDir, appName) {
     `-AppId "${id}"`,
     `-HeartbeatDir "${hbDir}"`,
   ].join(' ');
-  const stamp = JSON.stringify({ task, args });
+  // Read when used: the app's language can change while it runs.
+  const stamp = () => JSON.stringify({ task, args, description: taskDescription(t, appName) });
   const user = process.env.USERDOMAIN
     ? `${process.env.USERDOMAIN}\\${process.env.USERNAME}`
     : process.env.USERNAME;
@@ -117,7 +152,7 @@ function windowsBackend(id, hbDir, appName) {
       '<?xml version="1.0" encoding="UTF-16"?>',
       '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
       '  <RegistrationInfo>',
-      `    <Description>${xml(`${appName} watchdog: checks every minute that the app is running and responding, and asks to relaunch it when not. Installed by the app (Settings > General > Watchdog).`)}</Description>`,
+      `    <Description>${xml(taskDescription(t, appName))}</Description>`,
       `    <URI>\\${xml(task)}</URI>`,
       '  </RegistrationInfo>',
       '  <Triggers>',
@@ -171,7 +206,7 @@ function windowsBackend(id, hbDir, appName) {
     async read() {
       const exists = (await run(schtasks, ['/Query', '/TN', task])).ok;
       const shipped = readOrNull(path.join(SCRIPTS_DIR, `${NAME}.ps1`));
-      const stale = exists && (readOrNull(script) !== shipped || readOrNull(stampFile) !== stamp);
+      const stale = exists && (readOrNull(script) !== shipped || readOrNull(stampFile) !== stamp());
       return { supported: shipped != null, enabled: exists, stale };
     },
     async write() {
@@ -184,7 +219,7 @@ function windowsBackend(id, hbDir, appName) {
       const res = await run(schtasks, ['/Create', '/TN', task, '/XML', xmlFile, '/F']);
       fs.rmSync(xmlFile, { force: true });
       if (!res.ok) throw new Error('schtasks /Create failed');
-      fs.writeFileSync(stampFile, stamp);
+      fs.writeFileSync(stampFile, stamp());
     },
     async remove() {
       await run(schtasks, ['/Delete', '/TN', task, '/F']);
@@ -255,7 +290,7 @@ function linuxBackend(id) {
 
 // --- macOS: a LaunchAgent ----------------------------------------------------
 
-function macosBackend(id, hbDir, appName) {
+function macosBackend(id, hbDir, appName, t) {
   const label = `com.tweakable.app.${id}.watchdog`;
   const plist = path.join(os.homedir(), 'Library', 'LaunchAgents', `${label}.plist`);
   const dir = path.join(os.homedir(), 'Library', 'Application Support', NAME);
@@ -263,8 +298,11 @@ function macosBackend(id, hbDir, appName) {
   // after the app: macOS names a login item after its executable - "bash"
   // otherwise - in its "can run in the background" notice and in System
   // Settings > Login Items, where a user would switch off an item they cannot
-  // place.
-  const script = path.join(dir, `${appName.replace(/[/:]/g, '-')} watchdog`);
+  // place. In the app's language, read when used: a language change rewrites
+  // the install under the new name at once (main.cjs setLang -> the alarm
+  // engine's langChanged() -> init()). Only the file's name: the LaunchAgent's
+  // label and the folder are the identifiers.
+  const script = () => path.join(dir, watchdogName(t, appName).replace(/[/:]/g, '-'));
   const shipped = path.join(SCRIPTS_DIR, `${NAME}-macos.sh`);
   const domain = `gui/${process.getuid()}`;
 
@@ -284,7 +322,7 @@ function macosBackend(id, hbDir, appName) {
       `  <key>Label</key><string>${xml(label)}</string>`,
       `  <!-- ${appName.replace(/-/g, ' ')} watchdog: checks every minute that the app is running and responding, and asks to relaunch it when not. Installed by the app (Settings > General > Watchdog). -->`,
       '  <key>ProgramArguments</key>',
-      `  <array><string>${xml(script)}</string></array>`,
+      `  <array><string>${xml(script())}</string></array>`,
       '  <key>EnvironmentVariables</key>',
       '  <dict>',
       `    <key>ALARMS_APP_ID</key><string>${xml(id)}</string>`,
@@ -322,19 +360,20 @@ function macosBackend(id, hbDir, appName) {
     async read() {
       const body = readOrNull(shipped);
       const enabled = fs.existsSync(plist);
-      const stale = enabled && (readOrNull(script) !== body || readOrNull(plist) !== plistXml());
+      const stale = enabled && (readOrNull(script()) !== body || readOrNull(plist) !== plistXml());
       return { supported: body != null, enabled, stale };
     },
     async write() {
       fs.mkdirSync(dir, { recursive: true });
-      // Clear the folder but the log: a script under another app name (a
-      // rename) must not stay.
+      // Clear the folder but the log: a script under another name (a rename,
+      // another language) must not stay.
+      const file = script();
       for (const f of fs.readdirSync(dir)) {
-        if (f !== 'watchdog.log' && path.join(dir, f) !== script)
+        if (f !== 'watchdog.log' && path.join(dir, f) !== file)
           fs.rmSync(path.join(dir, f), { force: true });
       }
-      fs.copyFileSync(shipped, script);
-      fs.chmodSync(script, 0o755);
+      fs.copyFileSync(shipped, file);
+      fs.chmodSync(file, 0o755);
       fs.mkdirSync(path.dirname(plist), { recursive: true });
       fs.writeFileSync(plist, plistXml());
       await load();
@@ -353,7 +392,7 @@ function macosBackend(id, hbDir, appName) {
 /**
  * @param {object} d - appName: string, appIdentity(): string (the app's slug in
  *   the core), hbDir: the heartbeat folder, prefs, savePrefs() (main.cjs's
- *   app-prefs.json)
+ *   app-prefs.json), t(en, fr, de, es, ja): main.cjs's, in the app's language
  */
 function createWatchdog(d) {
   let backend = null;
@@ -362,9 +401,9 @@ function createWatchdog(d) {
     if (backend) return backend;
     const id = d.appIdentity();
     if (!id) return null;
-    if (process.platform === 'win32') backend = windowsBackend(id, d.hbDir, d.appName);
+    if (process.platform === 'win32') backend = windowsBackend(id, d.hbDir, d.appName, d.t);
     else if (process.platform === 'linux') backend = linuxBackend(id);
-    else if (process.platform === 'darwin') backend = macosBackend(id, d.hbDir, d.appName);
+    else if (process.platform === 'darwin') backend = macosBackend(id, d.hbDir, d.appName, d.t);
     return backend;
   }
 
@@ -460,4 +499,4 @@ function createWatchdog(d) {
   };
 }
 
-module.exports = { createWatchdog };
+module.exports = { createWatchdog, watchdogName, taskDescription };

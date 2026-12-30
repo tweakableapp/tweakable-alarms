@@ -39,11 +39,20 @@ dialog whose question no longer applies - the app runs again, or responds again 
 (checked every 3s while it waits; the "not running" one is also re-checked right before it shows). After
 the user's own **Exit** it stays quiet until the app runs again.
 
-The dialogs follow the computer's language (French, else English), not the app's: the scripts run
-outside the app. Linux reads `LANGUAGE` / `LC_ALL` / `LC_MESSAGES` / `LANG` (gettext's order), macOS the
-first of the user's preferred languages (`AppleLanguages`), Windows the display language
-(`Get-UICulture`). The Windows script is saved as UTF-8 with a BOM: Windows PowerShell 5.1 reads a script
-without one in the ANSI code page and would garble the accents.
+The dialogs follow the computer's language (English, French, German, Spanish or Japanese; English for
+any other), not the app's: the scripts run outside the app. Linux reads `LANGUAGE` / `LC_ALL` /
+`LC_MESSAGES` / `LANG` (gettext's order), macOS the first of the user's preferred languages
+(`AppleLanguages`), Windows the display language (`GetUserDefaultUILanguage`, asked when a dialog
+shows: in a console, `Get-UICulture` says English for Japanese, so it is only the fallback). Each
+script picks its texts through one small function, `t EN FR DE ES JA` (the shell scripts) /
+`T $en $fr $de $es $ja` (PowerShell), the order of the app's `t()`. The Windows script is saved as UTF-8 with a BOM: Windows PowerShell 5.1 reads a
+script without one in the ANSI code page and would garble the accents and the Japanese.
+
+The names the OS shows for the watchdog follow the APP's language instead (`electron/watchdog.cjs`, from
+main.cjs's `t()`): the macOS login item ("<App name> watchdog": the installed script's file name) and the
+Windows Scheduled Task's description. They are written at install; a language change in the app rewrites
+them at once (the task's name, the LaunchAgent's label and the install folder are identifiers and stay
+the same). On macOS the rewritten login item may bring a new "Background Items Added" notice.
 
 ### What the app writes
 

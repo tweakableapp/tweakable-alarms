@@ -46,8 +46,8 @@
 # LaunchAgent and this script's folder) instead of asking to relaunch an app that is not installed.
 #
 # The app installs it by itself (electron/watchdog.cjs - Settings > General > Watchdog): this script
-# goes to ~/Library/Application Support/tweakable-alarms-watchdog/, as "<App name> watchdog" (the
-# name macOS shows for the login item), the LaunchAgent to
+# goes to ~/Library/Application Support/tweakable-alarms-watchdog/, as "<App name> watchdog" in the
+# app's language (the name macOS shows for the login item), the LaunchAgent to
 # ~/Library/LaunchAgents/com.tweakable.app.<id>.watchdog.plist.
 
 set -euo pipefail
@@ -70,13 +70,29 @@ LOGIN_GRACE_SECS=120 # after login, give the start-at-login entry time to launch
 RELAUNCH_GRACE_SECS=180 # after our relaunch, the app's time to start (and rebuild) before we ask again
 RECHECK_SECS=3 # while a dialog waits: how often to look whether the app came back
 title="Tweakable Alarms"
-# The dialogs follow the computer's language (French, else English): the first of the user's
-# preferred languages (System Settings > General > Language & Region).
-os_lang="$(defaults read -g AppleLanguages 2>/dev/null | sed -n '2s/[^A-Za-z_-]//gp')"
-if [[ "$os_lang" == fr* ]]; then yes_label=Oui no_label=Non; else yes_label=Yes no_label=No; fi
-pick() { # $1 = English, $2 = French: sets $msg in the dialogs' language
-  if [[ "$os_lang" == fr* ]]; then msg="$2"; else msg="$1"; fi
+# The dialogs follow the computer's language: the first of the user's preferred languages (System
+# Settings > General > Language & Region): en, fr, de, es or ja, English for any other.
+case "$(defaults read -g AppleLanguages 2>/dev/null | sed -n '2s/[^A-Za-z_-]//gp')" in
+  fr*) ui_lang=fr ;;
+  de*) ui_lang=de ;;
+  es*) ui_lang=es ;;
+  ja*) ui_lang=ja ;;
+  *) ui_lang=en ;;
+esac
+
+# t EN FR DE ES JA: the text in the dialogs' language, as the app's t() (every language is given).
+# The texts reach the AppleScript as arguments (dialog below): no quoting needed.
+t() {
+  case "$ui_lang" in
+    fr) printf '%s' "$2" ;;
+    de) printf '%s' "$3" ;;
+    es) printf '%s' "$4" ;;
+    ja) printf '%s' "$5" ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
+yes_label="$(t "Yes" "Oui" "Ja" "Sí" "はい")"
+no_label="$(t "No" "Non" "Nein" "No" "いいえ")"
 
 mkdir -p "$state_dir"
 now="$(date +%s)"
@@ -210,10 +226,16 @@ EOF
 
 relaunch() {
   if [[ -z "$launcher" ]]; then
-    pick "Cannot relaunch: no launcher for the app was found in $apps_dir.
+    msg="$(t "Cannot relaunch: no launcher for the app was found in ${apps_dir}.
 Is Tweakable Alarms installed through Tweakable?" \
-      "Impossible de relancer : aucun lanceur de l'application n'a été trouvé dans $apps_dir.
-Tweakable Alarms est-elle installée avec Tweakable ?"
+      "Impossible de relancer : aucun lanceur de l'application n'a été trouvé dans ${apps_dir}.
+Tweakable Alarms est-elle installée avec Tweakable ?" \
+      "Die App kann nicht neu gestartet werden: In ${apps_dir} wurde kein Starter für sie gefunden.
+Ist Tweakable Alarms über Tweakable installiert?" \
+      "No se puede volver a abrir la app: no se encontró ningún lanzador para ella en ${apps_dir}.
+¿Tweakable Alarms está instalada con Tweakable?" \
+      "再起動できません：${apps_dir}にアプリのランチャーが見つかりませんでした。
+Tweakable AlarmsはTweakableでインストールされていますか？")"
     dialog error "$msg" >/dev/null || true
     return
   fi
@@ -287,11 +309,17 @@ if [[ -n "$app_pid" ]]; then
   # Running but not working (a heartbeat is stale or missing).
   this_session "$declined_stuck" && exit 0
   dialog_guard
-  pick "Tweakable Alarms is running but NOT responding - alarms may not ring.
+  msg="$(t "Tweakable Alarms is running but NOT responding - alarms may not ring.
 
 Kill it and relaunch now?" "Tweakable Alarms est lancée mais NE RÉPOND PAS - les alarmes risquent de ne pas sonner.
 
-L'arrêter et la relancer maintenant ?"
+Forcer son arrêt et la relancer maintenant ?" "Tweakable Alarms läuft, REAGIERT aber NICHT - die Wecker klingeln möglicherweise nicht.
+
+Jetzt beenden und neu starten?" "Tweakable Alarms se está ejecutando, pero NO RESPONDE; es posible que las alarmas no suenen.
+
+¿Forzar su cierre y volver a abrirla ahora?" "Tweakable Alarmsは実行中ですが、応答していません。アラームが鳴らない可能性があります。
+
+強制終了して今すぐ再起動しますか？")"
   answer="$(ask "$msg" responding_again || true)"
   case "$answer" in
     Yes) kill_then_relaunch ;;
@@ -321,11 +349,17 @@ if [[ -z "$launcher" ]]; then
 fi
 rm -f "$launcher_gone"
 dialog_guard
-pick "Tweakable Alarms is NOT running - alarms will not ring.
+msg="$(t "Tweakable Alarms is NOT running - alarms will not ring.
 
 Relaunch it now?" "Tweakable Alarms N'EST PAS lancée - les alarmes ne sonneront pas.
 
-La relancer maintenant ?"
+La relancer maintenant ?" "Tweakable Alarms läuft NICHT - die Wecker werden nicht klingeln.
+
+Jetzt neu starten?" "Tweakable Alarms NO se está ejecutando; las alarmas no sonarán.
+
+¿Volver a abrirla ahora?" "Tweakable Alarmsは実行されていません。このままではアラームが鳴りません。
+
+今すぐ再起動しますか？")"
 answer="$(ask "$msg" running_again || true)"
 case "$answer" in
   Yes) relaunch ;;

@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
  * helpers run in the unit tests.
  */
 const require = createRequire(import.meta.url);
-const { coreExe } = require('../../../electron/autostart.cjs') as {
+const { coreExe, autostartComments } = require('../../../electron/autostart.cjs') as {
   coreExe: (proc: { argv: string[]; execPath: string; defaultApp?: boolean }) => string | null;
+  autostartComments: (name: string) => string[];
 };
 
 const CORE = '/opt/tweakable/tweakable-desktop';
@@ -40,5 +41,22 @@ describe('coreExe (the installed core a login entry / the watchdog can run)', ()
     expect(
       coreExe({ argv: ['/usr/bin/electron', '/some/dist'], execPath: '/usr/bin/electron' }),
     ).toBeNull();
+  });
+});
+
+describe('autostartComments (the Linux autostart entry, every language at once)', () => {
+  it('writes the English Comment and one localized key per other language', () => {
+    const lines = autostartComments('Tweakable Alarms');
+    expect(lines[0]).toBe('Comment=Start Tweakable Alarms in the background at login');
+    expect(lines).toContain(
+      'Comment[de]=Startet Tweakable Alarms bei der Anmeldung im Hintergrund',
+    );
+    expect(lines.map((l) => l.split('=')[0])).toEqual([
+      'Comment',
+      'Comment[fr]',
+      'Comment[de]',
+      'Comment[es]',
+      'Comment[ja]',
+    ]);
   });
 });

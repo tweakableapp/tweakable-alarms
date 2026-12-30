@@ -11,7 +11,7 @@ An alarms app that never lets an alarm be missed, built as a **Tweakable app** o
 - **Keeps running**: closing the window asks whether to keep running in the background or exit; a
   tray icon; start at login in the background, and a watchdog that checks every minute that the app
   runs and responds (Windows, macOS, Linux; both on by default - see `docs/watchdog.md`).
-- **English + French**, light + dark theme.
+- **English, French, German, Spanish and Japanese**, light + dark theme.
 
 A paid app: a 14-day trial, then Tweakable Pro.
 
